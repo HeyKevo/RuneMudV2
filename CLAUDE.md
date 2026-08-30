@@ -40,12 +40,23 @@
 - Preserve deterministic behavior where the specification requires determinism.
 - Keep unfinished catalogues and balancing values data-driven and replaceable.
 
+## Source control
+
+- `main` is the canonical branch. Check work out of `main` into a Git worktree and implement there; never implement in the primary checkout.
+- Commit every change to the worktree as you make it. Never end a turn with uncommitted work.
+- When the work is complete and verified, merge it back into `main` without waiting for owner instruction.
+- Every merge into `main` happens while holding the atomic merge lock: `./scripts/mergectl acquire` before, `./scripts/mergectl release` after, on every exit path.
+- Always merge `main` into the worktree first, resolve conflicts there, re-verify, and only then merge the worktree into `main`.
+- Resolve a conflict yourself only when the correct result is determined by facts, not preference. When it is not clearly fixable, leave `main` untouched, release the lock, and present the decision to the owner with a recommendation.
+- Full detail: `.claude/rules/git.md`.
+
 ## Architecture invariants
 
 - Follow `.claude/rules/product-contract.md` for gameplay/product invariants.
 - Follow `.claude/rules/architecture.md` for structural boundaries and extensibility requirements.
 - Follow `.claude/rules/testing.md` for verification expectations.
 - Follow `.claude/rules/task-management.md` for task lifecycle, blockers, subtasks, and state rules.
+- Follow `.claude/rules/git.md` for worktree isolation, commit discipline, merge-lock integration, and conflict escalation.
 - Manual and automated actions must use the same underlying gameplay rules.
 - Rune automation may consume only Character Known State; never give it unrestricted world-state visibility.
 - The simple Rune rule interface and advanced graph interface must represent one canonical behavior model.
