@@ -11,9 +11,6 @@
 # taskctl runtime lock
 .task/.taskctl.lock
 
-# Agent session worktrees (see .claude/rules/git.md)
-.claude/worktrees/
-
 # Python bytecode
 __pycache__/
 *.pyc
