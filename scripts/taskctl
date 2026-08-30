@@ -3,7 +3,11 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import fcntl
+try:
+    import fcntl
+except ImportError:  # Windows: no fcntl, fall back to msvcrt byte-range locks
+    fcntl = None
+    import msvcrt
 import json
 import os
 import re
@@ -82,15 +86,31 @@ def ensure_dirs() -> None:
     claims_dir().mkdir(parents=True, exist_ok=True)
 
 
+def _lock_file(f) -> None:
+    if fcntl is not None:
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        return
+    f.seek(0)
+    msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+
+
+def _unlock_file(f) -> None:
+    if fcntl is not None:
+        fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+        return
+    f.seek(0)
+    msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
 class TrackerLock:
     def __enter__(self):
         ensure_dirs()
         self.f = LOCAL_LOCK.open("a+", encoding="utf-8")
-        fcntl.flock(self.f.fileno(), fcntl.LOCK_EX)
+        _lock_file(self.f)
         return self
 
     def __exit__(self, exc_type, exc, tb):
-        fcntl.flock(self.f.fileno(), fcntl.LOCK_UN)
+        _unlock_file(self.f)
         self.f.close()
 
 
@@ -142,7 +162,7 @@ def parse_task(path: Path) -> dict[str, Any]:
     return {
         "id": task_id,
         "title": title,
-        "definition": str(path.relative_to(ROOT)),
+        "definition": path.relative_to(ROOT).as_posix(),
         "dependencies": deps,
         "parent": parent,
     }
@@ -199,11 +219,18 @@ def new_state(info: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _user_token() -> str:
+    getuid = getattr(os, "getuid", None)
+    if getuid is not None:
+        return str(getuid())
+    return os.environ.get("USERNAME") or os.environ.get("USER") or "unknown"
+
+
 def session_id() -> str:
     sid = os.environ.get("RUNE_TASK_SESSION_ID", "").strip()
     if sid:
         return sid
-    return f"manual-{os.getuid()}-{os.getpid()}"
+    return f"manual-{_user_token()}-{os.getpid()}"
 
 
 def session_file(sid: str | None = None) -> Path:
@@ -543,7 +570,7 @@ def cmd_add_subtask(args: argparse.Namespace) -> int:
         parent_state["updated_at"] = now()
         save_state(parent_state)
     print(f"Created {sub_id}: {title}")
-    print(f"Definition: {filename.relative_to(ROOT)}")
+    print(f"Definition: {filename.relative_to(ROOT).as_posix()}")
     if args.blocking:
         print(f"Parent {args.parent} is now blocked by {sub_id}.")
     return 0
