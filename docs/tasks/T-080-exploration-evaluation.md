@@ -2,44 +2,37 @@
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
 - **Depends on:** T-079, T-020A
-- **Architecture contracts:** RM-ARC-002, RM-ARC-004
+- **Architecture contracts:** RM-ARC-002, RM-ARC-003, RM-ARC-004, RM-ARC-021
 - **Requirements:** PA-EXEC-003, PA-EXEC-005, PA-CORE-005
 
 ## Goal
-Drive automation outside combat from meaningful events and state changes, never from a millisecond polling loop.
+Drive exploration automation from committed current-state changes while allowing active Routines to continue coherently.
 
 ## Scope
-- Consume the committed decision boundaries published by T-020A. Do not subscribe to individual low-level
-  detection events and evaluate once per event.
-- Define the state changes that produce a boundary: entering a Tile, perception committing a change, an
-  action completing, health changing, inventory changing, and a Reflex finishing.
-- Coalesce every trigger arising from one authoritative simulation transaction into one decision boundary
-  carrying multiple reasons, evaluated against exactly one committed Known State version (RM-ARC-004).
-- At each decision boundary, evaluate eligible Reflexes in priority order before continuing the current Focus.
-- Ensure no busy-spin loop exists; evaluation responds to events and state changes.
-- Make evaluation deterministic: the same Known State, Rune Set, and priorities produce the same decision.
-- Trace each decision point with its trigger.
+- Consume committed decision boundaries, never per-object low-level detection events.
+- Recognize boundaries from Tile/perception changes, action transactions, Character self-state changes, combat start/end, and other registered authoritative state changes.
+- Do not create a new boundary merely because a Reflex or Routine returns without changing authoritative state; continue the current cycle and preserve suppression.
+- At every new boundary, evaluate eligible Reflexes before continuing an active Routine or the current Focus.
+- If no Reflex interrupts, allow an active uninterrupted Routine to continue from its transient next node under RM-ARC-021.
+- Coalesce one transaction's reasons and evaluate one immutable Known State version.
+- Avoid timed busy-spin and keep decisions deterministic.
+- Trace trigger reasons, active activation type, and continuation choice.
 
 ## Out of scope
-- Perception commit and boundary publication (T-020A).
-- Attempted-rule suppression and fallthrough (T-081A).
-- Combat evaluation (T-089).
-- Runaway protection (T-088).
+- Priority/condition selection details (T-081/T-081A).
+- Combat turn evaluation (T-089).
+- Runaway thresholds (T-088).
 
 ## Acceptance criteria
-- [ ] Each listed state change produces exactly one decision boundary.
-- [ ] One gather action changing inventory, Node availability, Skill experience, and Known State produces one
-      boundary carrying several reasons, not several boundaries.
-- [ ] A Tile holding both an Iron Node and a hostile evaluates both against one committed snapshot, and the
-      outcome depends only on rule priority, never on detection order.
-- [ ] Reflexes evaluate before the Focus at every decision boundary.
-- [ ] No polling loop or busy-spin exists in the runtime.
-- [ ] Repeating the same state produces the same decision.
+- [ ] Every authoritative change produces one boundary and one snapshot version.
+- [ ] A no-state-change Routine/Reflex return does not reset suppression or create a new cycle.
+- [ ] Reflexes evaluate before active Routine continuation and before Focus.
+- [ ] An uninterrupted multi-step Routine can continue across state-change boundaries when no higher Reflex interrupts it.
+- [ ] Detection enumeration order cannot outrank rule priority.
+- [ ] No polling/busy-spin path exists.
 
 ## Verification
-- Tests: one boundary per state change, coalescing of a multi-effect action, order independence for the
-  dual-detection Tile, Reflex-before-Focus ordering, absence of a timed polling path, and determinism across
-  repeated runs.
+- Tests: coalescing, no-state-change Return, Reflex-before-Routine/Focus, multi-step Routine continuation, atomic dual detection, and determinism.
 
 ## Invariants to preserve
-- The abandoned per-Rune millisecond polling model must not be reintroduced.
+- The abandoned millisecond Rune polling model must not return.

@@ -1,0 +1,23 @@
+{
+  "id": "T-044C",
+  "definition": "tasks/T-044C-target-selection-ui.md",
+  "title": "Noncombat target selection, inspection, and Engage control",
+  "dependencies": [
+    "T-043",
+    "T-021",
+    "T-033"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

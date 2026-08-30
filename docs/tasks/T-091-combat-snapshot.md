@@ -1,51 +1,40 @@
-# T-091 — Combat Weave snapshot and safe edit boundary
+# T-091 — Combat automation snapshot and post-combat queue
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
-- **Depends on:** T-089, T-072A
-- **Architecture contracts:** RM-ARC-014
+- **Depends on:** T-090, T-072A
+- **Architecture contracts:** RM-ARC-013, RM-ARC-014
 - **Requirements:** PA-EDIT-003, PA-EDIT-004, PA-EDIT-002
 
 ## Goal
-Keep an active encounter running against a fixed snapshot of its Weaves, applying edits only after a safe boundary.
+Keep combat automation configuration fixed for one encounter while allowing future edits/selections to be saved and queued.
 
 ## Scope
-- Create the encounter's automation configuration snapshot from the selected Rune Set at combat start when
-  automation is already active, or at the moment automation is first started if combat began manually
-  (RM-ARC-014).
-- Run the encounter against that snapshot for its entire duration; once created it remains authoritative
-  until combat ends.
-- Save edits made during combat immediately, but queue them to take effect after combat ends. Selecting a
-  different Rune Set during combat is likewise queued and does not replace the live snapshot.
-- Stop the runtime without mutating the snapshot: stopping discards transient execution state only.
-- Restart during the same encounter against the same frozen snapshot, with a fresh runtime beginning from
-  entry behavior; no instruction pointer, call stack, or Routine position survives.
-- Discard the snapshot on combat conclusion and make queued edits and selections active.
-- Store configuration only. The snapshot must have no field capable of holding an instruction pointer, call
-  stack, or resumable position.
-- Generalize the mechanism so any future context needing a stable snapshot can reuse it.
-- Trace snapshot creation and the deferred application of edits.
+- Create a configuration snapshot at encounter start when automation is active, or when automation first starts during a manually begun encounter.
+- Include selected Rune Set configuration, referenced Weaves, priorities, parameters, and Reaction mode.
+- Keep the snapshot authoritative until `CombatConcluded` from T-060.
+- Save combat-time edits and Rune Set selection changes to the repository/future queue without mutating the snapshot.
+- Stop automation without mutating the snapshot; restart against the same snapshot with fresh activation state.
+- On CombatConcluded, discard snapshot and activate queued configuration/selection.
+- Store configuration only, no graph cursor/call stack.
+- Keep snapshot and queue transient; they are excluded from persistence under RM-ARC-023.
+- Trace creation, queueing, stop/restart, and activation after conclusion.
 
 ## Out of scope
-- The editor itself (T-093, T-093A, T-098, T-098A, T-098B).
-- Manual takeover conflict detection (T-092).
+- General outside-combat edit application (T-091A).
+- Editor UI (T-093 onward).
+- Manual takeover (T-092).
 
 ## Acceptance criteria
-- [ ] An edit made during combat does not alter the active encounter's behavior.
-- [ ] The edit is saved and becomes active only after combat ends.
-- [ ] Selecting a different Rune Set during combat is queued and leaves the snapshot unchanged.
-- [ ] Starting automation for the first time during combat creates the snapshot at that moment.
-- [ ] Stopping automation during combat discards runtime state without mutating the snapshot, and does not
-      make queued edits active.
-- [ ] Restarting during the same encounter uses the same frozen snapshot with a fresh runtime.
-- [ ] The snapshot type has no field capable of holding an instruction pointer or call stack.
-- [ ] The snapshot mechanism is not combat-specific in its design.
-- [ ] Snapshot creation, stop, restart, and deferred application are traced.
+- [ ] Mid-combat edits and selections do not alter the encounter.
+- [ ] Both snapshot creation timings work.
+- [ ] Stop/restart reuses the same frozen configuration with fresh runtime state.
+- [ ] CombatConcluded discards the snapshot and applies queued future configuration.
+- [ ] Snapshot/queue types contain no resumable execution state and are not save-serializable.
+- [ ] Reaction routing during combat uses the snapshot mode.
+- [ ] All transitions are traced.
 
 ## Verification
-- Tests: mid-combat edit not affecting the encounter, queued Rune Set selection, both snapshot-creation
-  timings, stop leaving the snapshot intact and queued edits inactive, restart reusing the frozen snapshot
-  with a fresh runtime, structural absence of a resumable-position field, edit applying after conclusion,
-  and reuse of the boundary mechanism outside combat.
+- Tests: both creation timings, edit/selection queue, stop/restart, conclusion activation, serialization exclusion, Reaction mode, and traces.
 
 ## Invariants to preserve
-- Combat uses a fixed Weave snapshot for the current encounter in pre-alpha.
+- Combat configuration is fixed even though authored source documents may change.

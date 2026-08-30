@@ -1,42 +1,38 @@
-# T-072A — Stable identity and reference integrity
+# T-072A — Stable identity resolution and reference integrity
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
-- **Depends on:** T-072
+- **Depends on:** T-072, T-063A
 - **Architecture contracts:** RM-ARC-009
 - **Requirements:** PA-WEAVE-001, PA-WEAVE-012, PA-EDIT-005, PA-VALID-002, PA-SET-002
 
 ## Goal
-Give every authored object an immutable internal identity, so renaming a Weave never breaks a caller and a
-deletion can never leave a silent dangling reference.
+Apply the identity primitives to complete authored graphs and guarantee that rename, duplication, resolution, and deletion never create silent dangling references.
 
 ## Scope
-- Assign immutable internal IDs separate from display names: `WeaveId`, `RuneSetId`, `RuleId`,
-  `RuneInstanceId`, alongside the content-definition IDs the registry already provides.
-- Store every Routine call, Switch Focus exit, and Rune Set membership reference by stable ID.
-- Allow display names to change freely and to be non-unique.
-- Make duplication mint new IDs throughout the duplicated structure.
-- Produce a structured validation error for a missing or unresolvable ID reference.
-- Block deletion of a referenced Weave and enumerate every referrer for the UI to display.
-- Provide model-level serialization round-trip coverage for IDs at this stage; real save and load proof is
-  owned by T-122.
+- Assign `WeaveId`, `RuleId`, and `RuneInstanceId` to canonical Weave objects and prepare `RuneSetId` use for T-076.
+- Resolve Routine calls and Switch Focus exits exclusively by stable ID.
+- Allow non-unique display names and rename without reference changes.
+- Make duplication mint a new identity for every duplicated authored object while preserving intended internal references inside the duplicate.
+- Produce structured missing-ID validation errors.
+- Build a referrer index across saved Weaves and future Rune Set memberships.
+- Block deletion of a referenced Weave and enumerate every referrer.
+- Provide model serialization round-trip tests; final file persistence remains T-122.
 
 ## Out of scope
-- Editor deletion presentation (T-101) and the loadout screen (T-102).
-- Actual persistence (T-120 to T-122).
+- Rune Set active/selected deletion lifecycle (T-102).
+- Editor presentation (T-101/T-102).
+- Save files (T-120/T-122).
 
 ## Acceptance criteria
-- [ ] Every authored object carries an immutable ID distinct from its display name.
-- [ ] Renaming a called Routine leaves the caller valid and resolving.
-- [ ] Two Weaves may share a display name without ambiguity.
-- [ ] Duplicating a Weave produces entirely new IDs and no shared references into the original.
-- [ ] Deleting a referenced Weave is blocked and the full referrer list is returned.
-- [ ] A missing ID reference produces a structured, recoverable validation error, never a silent skip.
-- [ ] A model round-trip preserves every ID.
+- [ ] Renaming a called Routine or target Focus leaves every reference valid.
+- [ ] Duplicate display names resolve unambiguously by ID.
+- [ ] Duplicating a Weave creates new IDs throughout with no unintended references into the original.
+- [ ] Missing IDs produce structured errors naming the referrer and missing ID.
+- [ ] Referenced Weave deletion is blocked and all referrers are listed.
+- [ ] IDs survive a model serialization round trip.
 
 ## Verification
-- Tests: ID immutability, rename-safe references, duplicate-name tolerance, duplication ID minting, blocked
-  deletion with referrer enumeration, missing-reference error structure, and model serialization round-trip.
+- Tests: rename safety, duplicate names, deep duplication, missing reference, referrer enumeration, blocked deletion, and model round trip.
 
 ## Invariants to preserve
-- Rune rules target dynamic selectors and stable authored IDs, never persistent runtime Entity IDs.
-- A Routine or Focus reference is never stored by player-facing name.
+- No reference is stored or resolved by display name.

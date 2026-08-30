@@ -3,43 +3,34 @@
 - **Phase:** 7 — Weaves, Rune Sets, runtime
 - **Depends on:** T-080, T-068
 - **Architecture contracts:** RM-ARC-005
-- **Requirements:** PA-EXEC-006, PA-EXEC-007, PA-EXEC-008, PA-EXEC-009, PA-EXEC-002
+- **Requirements:** PA-EXEC-002, PA-EXEC-006, PA-EXEC-007, PA-EXEC-008, PA-EXEC-009, PA-EXEC-012
 
 ## Goal
-Implement the ordered-rule evaluation semantics that make the Gambit-like model behave predictably.
+Implement deterministic Gambit-like ordered rule selection without hiding meaningful runtime failures.
 
 ## Scope
-- Evaluate rules in explicit priority order against exactly one committed Known State snapshot, selecting the
-  first highest-priority eligible rule.
-- Treat a rule as eligible only when its trigger is active, all conditions pass, required target context
-  exists, the action or called Routine is structurally valid, and a side-effect-free availability check
-  reports it can currently be attempted (RM-ARC-005).
-- Perform that availability check through the pure query from T-027A before selecting a rule, never by
-  attempting the action and observing the failure.
-- Resolve every condition to Pass or Fail against that snapshot.
-- On a failed condition, skip its dependent behavior and continue to the next eligible rule rather than halting the Weave.
-- Re-evaluate current state after an action or called Routine resolves.
-- Treat a rule as not selectable when its action is unavailable or its target context is missing, allowing a lower-priority rule to run.
-- Trace each rule evaluated, the values used, and the pass or fail outcome.
+- Evaluate rules in explicit priority order against one Known State snapshot.
+- Treat a rule as eligible when its trigger and conditions pass, required dynamic target context exists, its Rune/action/Routine is structurally valid and owned, and it is not suppressed this cycle.
+- Make a target-requiring rule ineligible when selector/trigger context produces no valid known target.
+- Do **not** remove an eligible rule solely because preflight predicts missing tool, insufficient resource, zero charges, cooldown, task-path failure, or absent route exit. Select and submit it so the action returns its typed result.
+- Resolve conditions to Pass/Fail and continue after Fail.
+- After selection, hand the action result to T-081A/T-083 for fallthrough or branching.
+- Trace every rule, value, target eligibility, and decision.
 
 ## Out of scope
-- Attempted-rule suppression and same-cycle fallthrough after a soft result (T-081A).
-- Result branching (T-083).
+- Same-cycle suppression/fallthrough (T-081A).
+- Result branches (T-083).
 
 ## Acceptance criteria
-- [ ] The first highest-priority rule with a valid executable result is selected.
-- [ ] A failed condition skips only its own behavior and evaluation continues.
-- [ ] An unavailable higher-priority action lets a lower-priority rule proceed, decided by the pure
-      availability check and without attempting the action.
-- [ ] The availability check produces no observable side effect.
-- [ ] All five eligibility conditions are required; failing any one makes a rule unselectable.
-- [ ] State is re-evaluated after each resolved action or Routine.
-- [ ] Traces show rule, values, and outcome.
+- [ ] The highest-priority eligible rule is selected deterministically.
+- [ ] Failed conditions skip only their dependent behavior.
+- [ ] Missing target context makes a target-requiring rule ineligible.
+- [ ] A No Pickaxe or Insufficient Mana rule is selected and produces its observable result rather than being silently skipped.
+- [ ] A required missing route exit is attempted so Movement Stop can consume its result.
+- [ ] Rule evaluation itself has no side effects and is fully traced.
 
 ## Verification
-- Tests: priority selection, fallback on failed condition, fallback on unavailable action via the pure check,
-  side-effect freedom of that check, each eligibility condition gating selection, post-action re-evaluation,
-  and trace content.
+- Tests: priority, failed condition, missing target, No Pickaxe attempt, insufficient-resource attempt, required missing exit, and trace content.
 
 ## Invariants to preserve
-- A condition failure must not halt the Weave by itself.
+- “First valid executable result” includes an observable soft/hard runtime result, not only predicted success.

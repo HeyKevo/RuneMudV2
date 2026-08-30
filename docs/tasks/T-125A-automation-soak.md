@@ -2,45 +2,40 @@
 
 - **Phase:** 12 — Persistence and metrics
 - **Depends on:** T-125, T-113, T-089, T-107
-- **Architecture contracts:** RM-ARC-001, RM-ARC-004, RM-ARC-005
+- **Architecture contracts:** RM-ARC-001, RM-ARC-003, RM-ARC-004, RM-ARC-005, RM-ARC-007, RM-ARC-021
 - **Requirements:** PA-EXEC-003, PA-EXEC-029, PA-CORE-005, PA-METRIC-001
 
 ## Goal
-Run automation long enough, deterministically, to expose the failures that only appear over time: starvation,
-leaks, stale targets, and clock drift.
+Use deterministic simulation to expose starvation, stale state, activation leaks, subscription growth, stop-boundary defects, and clock drift.
 
 ## Scope
-- Drive a long session using deterministic simulation steps advanced through the T-005A clock, never a vague
-  wall-clock wait.
-- Cover repeated Tile transitions, soft action failures, Node respawn, combat entry and exit, rule
-  evaluation, trace buffering, and event subscription churn.
-- Measure and assert across the run, at minimum:
-  - no repeated soft-failure starvation of lower-priority rules;
-  - no unbounded trace growth;
-  - no growth in active event subscriptions across cycles;
-  - no stale target retained after loss or concealment;
-  - no timer drift between systems, confirming a single authoritative clock;
-  - automation remains responsive to Stop throughout;
-  - memory growth stays within a documented expected bound for the chosen engine and runtime.
-- Record the documented memory bound and the observed figure, not a pass assertion alone.
+- Run repeated Tile transitions, soft failures, Node respawns, combat entry/exit, nested Routine calls/returns, Reflex interruption, trace buffering, and event subscription churn.
+- Assert:
+  - recurring soft failures never starve lower priorities;
+  - no no-state-change Return resets suppression into a retry loop;
+  - activation cursors/call frames return to a bounded baseline and never survive Stop;
+  - trace and subscriptions remain bounded;
+  - no stale world or Character self-state remains in Known State;
+  - one simulation clock remains consistent;
+  - Stop immediately blocks new action selection and reaches Off after at most the current committed atomic action;
+  - documented memory growth bound is met.
+- Record actual measurements and seed/steps.
 
 ## Out of scope
-- Fixing any defect the soak reveals; findings become follow-up work.
-- Performance tuning and profiling beyond the stated bounds.
+- Fixing defects found.
+- Broad performance optimization.
 
 ## Acceptance criteria
-- [ ] The soak advances through deterministic simulation steps and is reproducible.
-- [ ] Every listed condition is measured and its real observed value recorded.
-- [ ] A soft failure recurring across many cycles never starves lower-priority behavior.
-- [ ] Trace buffer and event subscription counts are bounded across the run.
-- [ ] No stale target survives a loss or concealment event.
-- [ ] Stop takes effect promptly at any point in the run.
-- [ ] The memory bound is documented and the observed growth is reported against it.
+- [ ] The soak is deterministic/reproducible.
+- [ ] Every listed metric is measured and recorded.
+- [ ] Soft failures and Returns do not starve or spin.
+- [ ] Activation/call-frame and subscription counts are bounded.
+- [ ] No stale perceived or self-state survives its mutation.
+- [ ] Stop begins no new automatic action and reaches Off at the defined boundary.
+- [ ] Timer drift and memory stay within documented bounds.
 
 ## Verification
-- Run the deterministic soak and record the actual measurements for each condition. Report failures
-  explicitly rather than relaxing a bound to pass.
+- Run the soak and record actual values; failures remain failures rather than relaxed assertions.
 
 ## Invariants to preserve
-- Do not implement polling loops that busy-spin.
-- One authoritative simulation clock; no independent engine timers.
+- Indefinite automation cannot rely on busy polling or unbounded runtime state.

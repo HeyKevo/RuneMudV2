@@ -1,0 +1,22 @@
+{
+  "id": "T-020",
+  "definition": "tasks/T-020-perception-state.md",
+  "title": "Perception, visibility, and concealment state",
+  "dependencies": [
+    "T-018",
+    "T-019A"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

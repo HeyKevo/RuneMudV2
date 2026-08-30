@@ -1,43 +1,39 @@
-# T-071 — Flow and exit Runes
+# T-071 — Call, flow, and exit Runes
 
 - **Phase:** 6 — Rune content model
-- **Depends on:** T-070
-- **Architecture contracts:** RM-ARC-009
-- **Requirements:** PA-EXEC-018, PA-EXEC-019, PA-EXEC-020, PA-WEAVE-011
+- **Depends on:** T-070, T-063A
+- **Architecture contracts:** RM-ARC-009, RM-ARC-021
+- **Requirements:** PA-EXEC-015, PA-EXEC-018, PA-EXEC-019, PA-EXEC-020, PA-WEAVE-011
 
 ## Goal
-Author the flow and exit Runes that let a Weave call another Weave and terminate with defined semantics.
+Author the Runes that call reusable Routines and terminate or redirect Weave activations with explicit semantics.
 
 ## Scope
-- Author `Call Routine` as a flow Rune, and as the only definition of it anywhere in the Rune content model.
-  It produces a Routine result the caller can branch on. It is not an Action Rune and does not present itself
-  as a gameplay action.
-- Reference the called Routine by stable `WeaveId` from T-072A, never by display name.
-- Author the four pre-alpha exits: Return, Complete, Switch Focus, and Stop.
-- Define exit semantics precisely: Return schedules fresh reevaluation of the receiver, never an
-  instruction-pointer resume; Complete marks the objective done; Switch Focus selects another Focus by stable
-  `WeaveId` and begins at its entry, with the UI displaying that Focus's current display name; Stop halts the
-  entire runtime and alerts the player.
-- Make each exit configurable and visible in the editor.
+- Author `Call Routine` as the sole call Rune. It references a target Routine by stable `WeaveId`, invokes it, and exposes typed result outputs for advanced branching.
+- Author Return, Complete, Switch Focus, and Stop.
+- Define context-sensitive Return metadata:
+  - Routine Return carries a result to its active Call Routine node;
+  - Reflex Return requests fresh evaluation of the current Focus;
+  - Return never restores an activation previously discarded by interruption or Stop.
+- Define Complete as objective completion, Switch Focus by stable `WeaveId`, and Stop as full runtime stop plus alert.
+- Make result outputs and exit configuration visible to editors.
 
 ## Out of scope
-- Runtime enforcement of these semantics (T-084).
-- The stable identity model itself (T-072A).
+- Canonical activation/call-frame representation (T-072).
+- Reference integrity/deletion behavior (T-072A).
+- Runtime exit enforcement (T-083/T-084/T-085).
 - Recursion validation (T-075).
 
 ## Acceptance criteria
-- [ ] All four exits and Call Routine exist as Runes with defined parameters.
-- [ ] Return is documented and typed as fresh reevaluation, with no resume field anywhere in the model.
-- [ ] Switch Focus references a Focus by stable `WeaveId`, never by display name or instruction position.
-- [ ] Renaming the target Focus leaves the Switch Focus exit valid and resolving.
-- [ ] `Call Routine` exists in exactly one Rune category and references its target by `WeaveId`.
-- [ ] Exit configuration is exposed for the editor to display.
+- [ ] Call Routine and all four exits exist with typed parameters.
+- [ ] Routine targets and Switch Focus targets use stable `WeaveId`, never display names.
+- [ ] Call Routine exposes Routine result outputs without being categorized as a gameplay Action Rune.
+- [ ] Return metadata distinguishes normal Routine return from return after an interrupting Reflex.
+- [ ] No exit contains a persistable resume/instruction-pointer field.
+- [ ] Exit configuration is available to the editor model.
 
 ## Verification
-- Tests: presence and parameters of each exit, absence of any instruction-pointer field, Switch Focus and
-  Call Routine referencing by stable ID, rename safety, and a check that `Call Routine` is defined in only
-  one Rune category.
+- Tests: Rune presence/categories, stable target reference payloads, typed result outputs, Return contexts, and absence of persistable resume data.
 
 ## Invariants to preserve
-- Return means fresh reevaluation of the receiving activity, never resuming an old program counter.
-- No Weave reference is ever stored by display name.
+- A normal Routine result can branch; a stopped or interrupted activation is never resumed.

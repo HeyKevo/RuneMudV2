@@ -5,40 +5,34 @@
 - **Requirements:** PA-UX-001, PA-UX-002, PA-UX-003, PA-CORE-004
 
 ## Goal
-Check that the Gambit-like objective was actually met by a person, not merely that the rules can technically
-be authored.
+Evaluate whether common automation is genuinely Gambit-like for a new player, while reporting external validation honestly when no tester is available.
 
 ## Scope
-- Define a written usability procedure to run once the simple builder, parameter editor, validation
-  presentation, and Rune Set manager all exist.
-- Have a tester unfamiliar with the implementation author both rules:
+- Write a repeatable usability procedure for an implementation-naive tester to author:
 
 ```text
 Self HP < 50% -> Heal
-Enemy Detected -> Attack Nearest
+Enemy Detected -> Engage/Attack Nearest
 ```
 
-- Require both to be completed without opening Advanced View, reading external documentation, seeing an
-  internal ID, or wiring a graph port.
-- Record every point of observed confusion, every incomplete step, and the time taken.
-- Record the result honestly. If no independent tester is available, mark the usability requirement
-  **unverified** rather than passing it by assertion.
+- Require use of Simple View only, with no external documentation, internal IDs, or graph wiring.
+- Record time, confusion, incomplete steps, and outcome.
+- Produce a repository usability record with one status: `Passed`, `Failed`, or `Unverified - Independent Tester Unavailable`.
+- If no tester exists, complete the task by recording the unverified status, reason, exact pending procedure, and owner/follow-up condition. Do not check or claim tester-observation criteria that were not performed.
 
 ## Out of scope
-- Implementing or changing the editor. Findings become follow-up work, not silent edits here.
-- Advanced graph composition (T-098A, T-098B).
+- Silently modifying the editor in response to findings.
+- Advanced graph composition.
 
 ## Acceptance criteria
-- [ ] A written usability procedure exists in the repository.
-- [ ] The procedure was run, or the requirement is explicitly recorded as unverified with the reason.
-- [ ] Both example rules were authored without Advanced View, external documentation, internal IDs, or wiring.
-- [ ] Observed confusion and incomplete steps are recorded, including when the outcome was a pass.
-- [ ] The recorded result is the real one; no step is claimed that was not performed.
+- [ ] The written procedure exists and is runnable without implementation knowledge.
+- [ ] A usability record exists with Passed, Failed, or explicitly Unverified status.
+- [ ] If run, both rule attempts, time, confusion, and incomplete steps are recorded truthfully.
+- [ ] If unrun, the record explicitly states no independent result exists and preserves the exact pending procedure.
+- [ ] No unperformed observation is claimed.
 
 ## Verification
-- Run the documented procedure with an independent tester and record the actual observations. If none is
-  available, record the unverified status and what would be needed to verify it.
+- Run with an independent tester when available. Otherwise inspect the Unverified record for completeness and carry that status to T-138.
 
 ## Invariants to preserve
-- Common automation must retain Gambit-like ease; technical authorability alone does not satisfy it.
-- Never claim verification that was not actually performed.
+- Task completion means the validation state is honestly recorded; it does not convert Unverified into Passed.

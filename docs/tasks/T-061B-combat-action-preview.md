@@ -1,42 +1,43 @@
 # T-061B — Combat action, target, LOS, and Reaction UI
 
 - **Phase:** 5 — Turn-based combat
-- **Depends on:** T-061A, T-055, T-056, T-059
-- **Architecture contracts:** RM-ARC-013, RM-ARC-019
+- **Depends on:** T-061A, T-055, T-056, T-059A, T-047B
+- **Architecture contracts:** RM-ARC-013, RM-ARC-019, RM-ARC-025
 - **Requirements:** PA-UI-015, PA-UI-016, PA-UI-017, PA-COMBAT-021, PA-COMBAT-023
 
 ## Goal
-Complete the manual combat interface: what an action costs, who it will hit, whether it is legal, and the
-manual Reaction decision.
+Complete the manual combat interface for action legality, spatial preview, and Manual Reaction decisions.
 
 ## Scope
-- Show action cost, legal targets, range, and line-of-sight validity for the selected action.
-- Render the target pattern and the expected affected entities where the Character can know them.
-- Report an unavailable action with its reason rather than silently omitting it.
-- Present the manual Reaction prompt with enough information to accept or decline, and honor its expiry.
-- Show the manual Reaction prompt only when the Rune Set's Reaction ownership policy is Manual
-  (RM-ARC-013); suppress it under Automatic Reactions while leaving Stop Automation reachable.
-- Never end a manual turn or a manual Reaction decision through no-progress protection (RM-ARC-019).
-- Disclose no concealed participant through targeting, patterns, or the Reaction prompt.
+- Show action costs, legal targets, range, LOS, and facing validity using the action layer's own queries.
+- Render target patterns and expected known affected Entities.
+- Show unavailable actions with their reasons.
+- Present a Manual Reaction prompt with accept/decline and expiry information only when T-059A routes the opportunity to Manual.
+- Suppress the prompt when routed Automatic while keeping Stop Automation reachable.
+- With automation Off or no valid Rune Set, rely on T-059A's Manual default.
+- Never resolve a human turn or Manual Reaction through no-progress protection.
+- When the Character does not own the turn, allow one ordinary action to be selected as a pending manual intent; show it distinctly as queued, support replace/cancel, and reserve no displayed AP/resource.
+- At turn start, show revalidation/execution or the exact cancellation reason.
+- Never reveal concealed participants.
 
 ## Out of scope
-- Automatic Reaction selection (T-090) and the ownership policy model (T-089A).
+- Automatic Reaction selection (T-090).
+- Rune Set integration of the mode (T-089A).
 - Automated decision explanation (T-105).
 
 ## Acceptance criteria
-- [ ] Cost, legal targets, range, and line-of-sight validity match the action layer's own checks.
-- [ ] The target pattern preview matches the entities the action actually affects.
-- [ ] An unavailable action shows its reason.
-- [ ] Under Manual Reactions the prompt appears and supports an informed accept or decline.
-- [ ] Under Automatic Reactions the manual prompt does not appear, and Stop Automation remains reachable.
-- [ ] A pending manual Reaction decision is never force-resolved by no-progress protection.
-- [ ] No preview or prompt discloses a concealed participant.
+- [ ] UI legality/cost/target/LOS/facing matches the shared action checks.
+- [ ] Pattern preview matches actual resolution for known targets.
+- [ ] Unavailable actions show the exact reason.
+- [ ] Fully manual combat with no Rune Set receives the Manual Reaction prompt.
+- [ ] Manual-routed opportunities can be accepted or declined; Automatic-routed opportunities show no manual prompt.
+- [ ] Out-of-turn ordinary selection shows one pending intent that can be replaced or cancelled and consumes/reserves nothing.
+- [ ] Turn-start revalidation/execution or cancellation is visible.
+- [ ] Stop Automation remains reachable and concealed participants remain undisclosed.
+- [ ] Manual Reaction decisions never auto-expire through no-progress protection.
 
 ## Verification
-- Client run with a concealed hostile present, once under each Reaction policy: compare every preview
-  against the resolved outcome, accept and decline a Reaction under Manual, and confirm suppression under
-  Automatic. Tests for preview/legality parity and prompt suppression.
+- Client run with automation Off, Manual mode, Automatic mode, a queued/replaced/cancelled ordinary command, turn-start revalidation, and a concealed participant; compare preview to resolution and exercise accept/decline.
 
 ## Invariants to preserve
-- Manual and automated combat choose from the same legal actions.
-- The player-facing UI must not reveal information the Character does not know.
+- The UI consumes the same legal-action and opportunity-routing results as the runtime.

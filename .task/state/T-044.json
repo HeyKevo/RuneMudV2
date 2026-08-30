@@ -1,0 +1,22 @@
+{
+  "id": "T-044",
+  "definition": "tasks/T-044-map-screen.md",
+  "title": "Tile graph map screen",
+  "dependencies": [
+    "T-017",
+    "T-041"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

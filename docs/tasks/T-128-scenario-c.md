@@ -2,40 +2,37 @@
 
 - **Phase:** 13 — Acceptance scenarios
 - **Depends on:** T-127, T-086, T-119, T-020A
-- **Architecture contracts:** RM-ARC-002, RM-ARC-004
+- **Architecture contracts:** RM-ARC-002, RM-ARC-004, RM-ARC-021
 - **Requirements:** PA-EXEC-003, PA-EXEC-009, PA-KNOW-004, PA-EXEC-022
 
 ## Goal
-Prove the full automation loop runs without player input and without persistent Rune memory.
+Prove full exploration automation across route, combat, Routine return, and gathering without persistent Rune memory.
 
 ## Scope
-Execute and verify the scenario end to end:
+Execute:
 
-1. Equip a Rune Set containing the Mining Route Focus and the required Reflexes and Routines.
-2. Start automation at the route start.
-3. The Character follows the cardinal route.
-4. Each entered Tile is rescanned from current Known State, committed atomically as one snapshot before any
-   rule is evaluated.
-5. Place both an Iron Node and a higher-priority hostile in the same Tile, and verify the hostile Reflex wins
-   regardless of the order in which the two were enumerated during detection.
-6. Hostiles trigger combat.
-7. Iron triggers mining.
-7. Ordinary failures display and continue.
-8. The route repeats until the Character is defeated or the player stops automation.
-
-Add an automated integration test running several full route cycles.
+1. Equip the full Mining Route Rune Set and start at route start.
+2. Follow the cardinal route.
+3. Atomically rescan each entered Tile.
+4. In one Tile, publish a hostile and Iron in varying enumeration order and confirm priority remains stable.
+5. Hostile Detected selects Engage; encounter starts; Standard Combat operates on Character turns.
+6. After combat, Focus/current logical route state is freshly reevaluated; Iron triggers Mine Target.
+7. Mine Target's normal Routine return routes correctly and route continues.
+8. Exercise one soft failure and confirm same-cycle fallthrough.
+9. Complete several route loops without manual input.
 
 ## Acceptance criteria
-- [ ] The loop runs unattended across multiple route cycles.
-- [ ] Every Tile entry rescans current state rather than reusing prior knowledge.
-- [ ] The initial Tile perception scan commits atomically before any rule is evaluated.
-- [ ] With both an Iron Node and a higher-priority hostile present, the hostile Reflex wins under every
-      detection enumeration order.
-- [ ] Combat and mining both trigger from Reflexes during the route.
-- [ ] An ordinary failure displays and the loop continues.
+- [ ] Several loops complete unattended.
+- [ ] Every Tile entry uses current atomic Known State.
+- [ ] Detection order cannot change hostile-before-Iron priority.
+- [ ] Combat begins through Engage, not by calling a combat Ability outside an encounter.
+- [ ] Routine result/Return behavior does not resume a discarded interrupted call site.
+- [ ] Mining and route continuation work after combat.
+- [ ] Soft failure displays and lower behavior proceeds.
+- [ ] No historical Tile memory drives decisions.
 
 ## Verification
-- Automated integration test over multiple cycles plus a client run. Record the exact result of each.
+- Deterministic automated integration test plus client run; record exact results.
 
 ## Pass condition
-The loop proceeds without player input and without relying on persistent Rune memory.
+The loop proceeds through normal shared actions and fresh current-state evaluation without player input.

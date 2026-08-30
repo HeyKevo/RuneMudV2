@@ -1,37 +1,37 @@
 # T-090 — Automated Reaction selection
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
-- **Depends on:** T-089A, T-059
-- **Architecture contracts:** RM-ARC-010, RM-ARC-013
+- **Depends on:** T-089A, T-059A, T-059
+- **Architecture contracts:** RM-ARC-005, RM-ARC-010, RM-ARC-013
 - **Requirements:** PA-COMBAT-025, PA-COMBAT-023, PA-EXEC-004, PA-UI-017
 
 ## Goal
-Let a Reflex Weave select a Reaction automatically when its trigger occurs, under the same eligibility rules as a manual choice.
+Select and execute a Reaction automatically only when the opportunity router assigns it to automation.
 
 ## Scope
-- Act only when the Rune Set's Reaction ownership policy is Automatic Reactions (T-089A). Under Manual
-  Reactions this path must not select anything.
-- Evaluate eligible Reflexes when a reaction opportunity is raised, in priority order.
-- Validate the live reaction-opportunity token from T-047A before executing, and honor its expiration.
-- Select and execute a legal Reaction through the same resolution path a manual accept would use.
-- Decline cleanly when no eligible Reflex produces a legal Reaction, without stalling the encounter.
-- Identify the triggering Reflex and the chosen Reaction for the UI and the trace.
+- Consume only opportunities routed Automatic by T-059A/T-089A.
+- Evaluate eligible Reaction Reflexes in deterministic priority order.
+- Validate the live one-use opportunity token.
+- Execute through the same Reaction action path as manual accept.
+- Apply soft-result suppression within the opportunity decision; do not repeatedly select an unavailable higher-priority Reaction.
+- Decline cleanly when no eligible/legal Reaction remains.
+- Identify Reflex, Reaction, result, and reason for UI/trace.
 
 ## Out of scope
-- The manual reaction prompt UI (T-061B).
-- The ownership policy model itself (T-089A).
+- Manual prompt (T-061B).
+- Routing/default policy (T-059A/T-089A).
 
 ## Acceptance criteria
-- [ ] A Reflex can select a Reaction outside the Character's turn.
-- [ ] Automated and manual Reactions resolve through identical rules and costs.
-- [ ] No eligible Reflex results in a clean decline, not a stall.
-- [ ] Under Manual Reactions, automated selection does not occur.
-- [ ] A Reaction without a valid, unexpired opportunity token is rejected, including on a direct request.
-- [ ] Selection is deterministic for the same state and priority order.
-- [ ] The triggering Reflex and chosen Reaction are identified in the UI and trace.
+- [ ] An Automatic opportunity can be resolved outside the Character's turn.
+- [ ] Manual and automatic resolutions are identical.
+- [ ] An unavailable high-priority Reaction falls through without spinning.
+- [ ] No eligible Reaction produces one clean decline.
+- [ ] Manual-routed opportunities are never consumed here.
+- [ ] Missing/expired/reused tokens are rejected.
+- [ ] Selection is deterministic and attributed.
 
 ## Verification
-- Tests: automated selection on trigger, parity with manual resolution, clean decline, and attribution in trace and UI data.
+- Tests: selection, parity, soft fallthrough, clean decline, routing isolation, token validation, and trace/UI data.
 
 ## Invariants to preserve
-- Reactions execute only when their trigger and resources permit.
+- A Reaction opportunity resolves at most once.

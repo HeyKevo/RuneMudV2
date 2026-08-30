@@ -1,54 +1,41 @@
 # T-092 — Manual takeover and nonconflicting manual input
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
-- **Depends on:** T-091, T-079, T-033, T-027A
-- **Architecture contracts:** RM-ARC-007, RM-ARC-014
+- **Depends on:** T-091A, T-033, T-027B, T-047B
+- **Architecture contracts:** RM-ARC-007, RM-ARC-014, RM-ARC-022, RM-ARC-025
 - **Requirements:** PA-CTRL-008, PA-CTRL-009, PA-CTRL-007, PA-CORE-003
 
 ## Goal
-Distinguish assisted play from full manual takeover, so a manual command always works without disabling automation the player deliberately kept.
+Distinguish assisted manual input from full takeover using active action claims and turn legality.
 
 ## Scope
-- Determine conflict from the control claims of the **currently executing or pending automated action**, not
-  from the kinds of Weaves configured in the Rune Set (RM-ARC-007). A Mine Target Routine that is currently
-  navigating holds the Movement claim even when the Rune Set has no Movement Focus.
-- Treat a manual command as conflicting when its required claims intersect those of the active or pending
-  automated action.
-- On conflict, perform full manual takeover in this order: accept the command; stop the entire Automation
-  Runtime at the next safe action boundary; cancel an uncommitted automated action immediately; let an
-  already committed atomic action resolve; execute the queued manual command as soon as legal; discard all
-  transient automation execution state.
-- On no conflict, execute the command and leave enabled Reflexes and Routines untouched.
-- During the Character's combat turn, preserve remaining legal Action Points and Movement Allowance after any
-  already committed action resolves, and hand the rest of the turn to the player.
-- During another combatant's turn, keep manual ordinary actions illegal while leaving Stop Automation
-  available.
-- Do not make queued Weave edits or a queued Rune Set selection active by stopping automation during combat
-  (RM-ARC-014).
-- Always accept the manual command in both cases.
-- Trace the takeover with the conflicting capability and the reason Player Override.
+- Compare a **legal** manual command's claims with the active/pending automated action's claims.
+- On conflict, request full Stop: block new automatic actions, interrupt uncommitted work, let committed atomic work finish with its real result, discard automation activation state, then execute the manual command when legal.
+- On no conflict, execute the manual command and leave unrelated automation active.
+- During the Character's combat turn, a conflicting manual combat command hands the remaining legal AP/Movement Allowance to the player after any committed action finishes.
+- During another actor's turn, accept ordinary manual combat input into T-047B without executing it. At Character turn start, revalidate before stopping automation; a legal conflicting pending intent takes priority over automatic ordinary-action selection, stops the runtime at the shared boundary, and executes. An invalid intent clears with reason and does not force takeover.
+- Keep Stop Automation available on every turn.
+- During combat, stopping does not mutate the snapshot or activate queued future changes.
+- Trace conflicts, nonconflicts, authority rejection, and Player Override.
 
 ## Out of scope
-- Restart behavior after takeover, which is covered by T-079 and T-086.
-- The combat snapshot mechanism itself (T-091).
+- Restart/route return behavior (T-079/T-086).
+- Snapshot implementation (T-091).
+- Live edit application (T-091A).
 
 ## Acceptance criteria
-- [ ] Manual movement while no automated action claims Movement is nonconflicting; Reflexes remain active.
-- [ ] Manual movement while a Mine Target Routine is auto-navigating conflicts on the Movement claim and stops
-      the whole runtime, even though the Rune Set has no Movement Focus.
-- [ ] A manual combat action while an automated combat decision holds the Combat Action claim stops the
-      runtime and leaves the player the remaining legal turn resources.
-- [ ] A manual inventory action while no automation action claims Inventory/Equipment is nonconflicting.
-- [ ] An uncommitted automated action is cancelled with no cost consumed; a committed one resolves first.
-- [ ] Stopping automation during combat does not activate queued edits or a queued Rune Set selection.
-- [ ] The manual command is never rejected.
-- [ ] The takeover is traced with reason Player Override.
+- [ ] Manual movement with no active automated Movement claim is nonconflicting and leaves Reflexes active.
+- [ ] Manual movement during automated task navigation conflicts and stops the runtime.
+- [ ] A legal manual combat action conflicting with Combat Action ownership stops automation and preserves remaining turn resources.
+- [ ] A nonconflicting inventory action leaves automation active.
+- [ ] Uncommitted work consumes nothing; committed work finishes with its real result before takeover.
+- [ ] Out-of-turn ordinary manual input is accepted as one pending intent, executes only when legal, and cannot be preempted by automatic ordinary-action selection at turn start.
+- [ ] An invalid pending intent clears without cost or unnecessary takeover; replacement/cancellation work.
+- [ ] Combat stop leaves snapshot/queued edits unchanged.
+- [ ] Every case is traced distinctly.
 
 ## Verification
-- Tests: all four claim cases above, uncommitted cancellation consuming nothing, committed action resolving
-  first, preserved turn resources after a combat takeover, queued edits staying inactive on stop, command
-  always accepted, and trace content including the conflicting claim.
+- Tests: all claim cases, both commit states, turn-resource handoff, pending-intent priority/revalidation/replacement/cancel, invalid-intent no-takeover, snapshot preservation, and trace reasons.
 
 ## Invariants to preserve
-- Manual control of a capability intentionally left unautomated must not disable unrelated enabled Reflexes or Routines.
-- Conflict is determined by active action claims, never by configured Weave categories.
+- “Player can control at any time” means commands are accepted and Stop is always available; ordinary turn-based actions still execute only with legal authority.

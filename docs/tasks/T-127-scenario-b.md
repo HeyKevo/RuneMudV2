@@ -3,43 +3,40 @@
 - **Phase:** 13 — Acceptance scenarios
 - **Depends on:** T-126, T-092, T-119
 - **Architecture contracts:** RM-ARC-007
-- **Requirements:** PA-CTRL-007, PA-CTRL-009, PA-CORE-003
+- **Requirements:** PA-CTRL-007, PA-CTRL-008, PA-CTRL-009, PA-CORE-003
 
 ## Goal
-Prove an assisted configuration: the player drives traversal while selected automation handles current-state responses.
+Prove assisted play and the boundary between nonconflicting manual movement and full takeover.
 
 ## Scope
-Execute and verify the scenario end to end:
+Run two explicit cases with a Rune Set that has no Movement Focus and has Hostile, Iron, and Low Health Reflexes.
 
-1. Equip a Rune Set with no Movement Focus.
-2. Enable the Hostile Detected, Iron Detected, and Low Health Reflexes.
-3. Start automation.
-4. Move the Character between Tiles manually.
-5. Enter a Tile containing Iron and a hostile.
-6. Automation detects the hostile, resolves combat through the configured Routine, detects Iron, and mines it.
-7. Manual Tile movement remains available throughout.
+### Case 1 — Nonconflicting assisted play
 
-Then verify both control-state cases explicitly:
+1. Start automation while no automated action currently claims Movement.
+2. Move between Tiles manually.
+3. Enter a Tile containing a hostile and Iron.
+4. Hostile Reflex engages/resolves combat; Iron Reflex mines; manual traversal remains available between automated activities.
+5. Confirm automation remains Active throughout this case.
 
-1. **Nonconflicting:** no automated movement action is active. Manual movement executes and does not stop the
-   unrelated Reflexes.
-2. **Conflicting:** the Mine Target Routine is currently auto-navigating and therefore holds the Movement
-   control claim, even though the Rune Set has no Movement Focus. Manual movement conflicts, stops the entire
-   runtime, and then executes.
+### Case 2 — Conflicting takeover
 
-Add an automated integration test covering the control-state behavior.
+1. Trigger Mine Target so its automated navigation currently claims Movement.
+2. Issue manual movement.
+3. Confirm the conflict stops the full runtime at the safe boundary and then the manual command executes.
+4. Confirm automation is Off after this case until explicitly restarted.
 
 ## Acceptance criteria
-- [ ] Manual movement with no active automated movement action does not stop the runtime.
-- [ ] Manual movement while Mine Target is auto-navigating conflicts on the Movement claim, stops the entire
-      runtime, and then executes.
-- [ ] Conflict is decided by the active action's claims, not by which Weave categories are configured.
-- [ ] Both Reflexes fire in priority order on entering the Tile.
-- [ ] Combat resolves through the configured Routine and mining follows.
-- [ ] Automation remains active for the whole scenario.
+- [ ] Case 1 manual movement does not stop unrelated automation.
+- [ ] Hostile and Iron behavior execute in deterministic priority order through normal Engage/Routine paths.
+- [ ] Automation remains Active throughout Case 1.
+- [ ] Case 2 detects the active Movement claim even without a Movement Focus.
+- [ ] Case 2 stops automation and executes the legal manual command after the safe boundary.
+- [ ] Automation is Off at the end of Case 2.
+- [ ] Conflict is based on active claims, not configured Weave categories.
 
 ## Verification
-- Automated integration test plus a client run. Record the exact result of each.
+- Automated integration tests for both cases plus client runs; record exact results separately.
 
 ## Pass condition
-The player controls traversal while selected automation handles current-state responses.
+Assisted movement remains active when nonconflicting; a real control conflict produces full manual takeover.

@@ -1,51 +1,33 @@
-# T-136 — Scenario K: Seal creation and influence
+# T-136 — Scenario K: Seal creation, graph assembly, and influence
 
 - **Phase:** 13 — Acceptance scenarios
-- **Depends on:** T-135, T-114B, T-110, T-111
-- **Architecture contracts:** RM-ARC-018, RM-ARC-020
+- **Depends on:** T-135, T-114B, T-110, T-111, T-112
+- **Architecture contracts:** RM-ARC-018, RM-ARC-020, RM-ARC-024
 - **Requirements:** PA-SEAL-001, PA-SEAL-005, PA-SEAL-006, PA-SEAL-007, PA-SEAL-008
 
 ## Goal
-Prove the Seal loop: stage a resource, see its influence, create and enter a coherent generated realm, and return.
+Prove transactional Seal creation and traversal of a deterministic graph of independent handcrafted Tile scenes.
 
 ## Scope
-Execute and verify the scenario end to end:
-
-1. Collect or receive the resource used for Seal influence.
-2. Stage it in the Seal creator.
-3. Observe the predicted influence.
-4. Create and enter the Seal.
-5. Traverse a generated Map containing several handcrafted variable-size Tiles.
-6. Return through the Entrance portal.
-
-Verify the full creation transaction as part of the scenario:
-
-1. Staging reserves the resources without consuming them.
-2. Cancelling returns them and changes nothing.
-3. Successful creation consumes them exactly once.
-4. A forced generation failure rolls back completely: resources restored, no active Seal created.
-5. Retrying neither double-consumes nor double-refunds.
-6. The exact committed resource set is stored in the generation identity.
-7. The same canonical identity recreates the same Map.
-8. A changed input changes the identity. The test does **not** require a different Map unless the fixture is
-   constructed to guarantee it.
-
-Add automated tests for the transaction, generation reproducibility, and influence effect, and run the
-traversal in the client.
+- Stage influence resource, preview, cancel once, then commit creation.
+- Verify reservation, exactly-once consumption, rollback, and safe retry.
+- Verify generation identity and deterministic recreation.
+- Traverse multiple variable-size/shape Tiles through reciprocal cardinal transitions and return portal.
+- Confirm Tiles are independent local scenes; no global non-overlap packing is required and abstract map layout is not gameplay geometry.
+- Verify influence statistically or with controlled fixture.
 
 ## Acceptance criteria
-- [ ] The predicted influence is shown before creation.
-- [ ] The generated Map uses several handcrafted modules of varying size and shape.
-- [ ] Staging reserves, cancelling releases, and successful creation consumes exactly once.
-- [ ] A forced generation failure rolls back fully and creates no Seal; retry is safe.
-- [ ] The committed resource set is stored in the generation identity.
-- [ ] The Map is reproducible from its canonical identity.
-- [ ] A changed input changes the identity, without any universal different-Map assertion.
-- [ ] The influence is observable in the generated theme and content.
-- [ ] The Entrance portal returns the Character to the Overworld.
+- [ ] Preview precedes commit.
+- [ ] Transaction reserve/cancel/consume/rollback/retry is correct.
+- [ ] Committed inputs enter identity and same identity recreates graph/bindings.
+- [ ] Changed input changes identity without universal different-result assertion.
+- [ ] Several distinct Tile scenes connect reciprocally and are reachable.
+- [ ] Variable local dimensions do not require global placement.
+- [ ] Influence is observable.
+- [ ] Entrance portal returns correctly.
 
 ## Verification
-- Automated tests for reproducibility and influence, plus a client run of the full loop. Record the exact result of each.
+- Automated transaction/generation tests plus complete client traversal.
 
 ## Pass condition
-The Seal is a coherent magical realm, its Map is reproducible from its identity and inputs, and the influence is observable in the generated theme and content.
+The Seal is a coherent magical Tile graph with transactional, reproducible creation.

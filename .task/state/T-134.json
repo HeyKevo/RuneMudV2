@@ -1,0 +1,24 @@
+{
+  "id": "T-134",
+  "definition": "tasks/T-134-scenario-i.md",
+  "title": "Scenario I: Rune validation",
+  "dependencies": [
+    "T-133",
+    "T-078",
+    "T-100",
+    "T-072A"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

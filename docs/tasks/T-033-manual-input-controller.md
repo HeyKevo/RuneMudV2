@@ -1,37 +1,34 @@
 # T-033 — Manual input routed through the action layer
 
 - **Phase:** 3 — Shared action layer
-- **Depends on:** T-029, T-030, T-031, T-032
+- **Depends on:** T-032A, T-027B
 - **Architecture contracts:** RM-ARC-006, RM-ARC-007
 - **Requirements:** PA-CTRL-001, PA-CTRL-002, PA-CTRL-003, PA-CORE-002
 
 ## Goal
-Give the player direct manual control of the Character, with every command entering the same action pipeline automation uses.
+Give the player direct manual control while routing every command through the same action and control-claim systems automation uses.
 
 ## Scope
-- Implement the input layer for continuous movement, cardinal transitions, interaction with a nearby target, gathering, opening and looting, and inventory use.
-- Route every command through the T-027 pipeline with source marked manual.
-- Consume the target context produced by the player-facing selection control in T-044C, so the player cannot
-  interact with content the Character has not perceived. This task defines the contract and consumes it; the
-  player-facing selection interaction itself is owned by T-044C.
-- Declare the control claims each manual command requires, so conflict detection in T-092 can compare them
-  against the claims of the active or pending automated action (RM-ARC-007).
-- Ensure manual play is fully viable with no Weave present.
+- Implement input for continuous movement, cardinal transitions, nearby interaction, gathering, opening/looting, Item use, equipment, and Engage.
+- Route every command through the shared action pipeline with source Manual.
+- Consume target context through a read-only `ManualTargetContextProvider`, or equivalent, that accepts only Character-known candidates. Use a test adapter in this task; T-044C later binds the shipped selection UI to the same seam.
+- Declare required control claims for every manual command so T-092 can compare them with active automated claims.
+- Keep all exploration gameplay viable without a Weave or Rune Set.
 
 ## Out of scope
-- Manual combat control (T-062).
-- The player-facing target selection and cycling interaction (T-044C).
-- Inventory and equipment screens (T-044A).
-- Manual takeover of running automation (T-092).
+- Manual combat turns (T-062).
+- Player-facing selection/cycling and Engage button presentation (T-044C), which later supplies the production target provider.
+- Inventory/equipment screens (T-044A).
+- Running-automation takeover behavior (T-092).
 
 ## Acceptance criteria
-- [ ] The player can move, transition Tiles, gather, open and loot, and use Items with no Weave configured.
-- [ ] No manual command bypasses the shared validation path.
-- [ ] Manual interaction targets come from Known State, through the T-044C selection contract.
-- [ ] Every manual command declares the control claims it requires.
+- [ ] The player can move, transition, gather, interact, loot, use/equip Items, and request Engage with no Weave configured.
+- [ ] No manual command bypasses shared validation or lifecycle.
+- [ ] Targeted commands accept only target context supplied through the Character-known target-provider seam.
+- [ ] Every manual command declares the correct control claims.
 
 ## Verification
-- Tests plus a manual run of the client: exercise each manual capability and confirm each traces a request through the shared pipeline.
+- Tests plus client run covering each capability and confirming shared-pipeline traces.
 
 ## Invariants to preserve
-- Manual play is always viable without a Rune Weave.
+- Manual play is always viable without automation.

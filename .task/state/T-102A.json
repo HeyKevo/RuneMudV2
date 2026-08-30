@@ -1,0 +1,22 @@
+{
+  "id": "T-102A",
+  "definition": "tasks/T-102A-gambit-accessibility.md",
+  "title": "Gambit accessibility verification",
+  "dependencies": [
+    "T-102",
+    "T-097"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

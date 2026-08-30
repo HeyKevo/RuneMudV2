@@ -1,30 +1,36 @@
 # T-079 — Automation Runtime lifecycle
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
-- **Depends on:** T-078
+- **Depends on:** T-078, T-027B
+- **Architecture contracts:** RM-ARC-007, RM-ARC-021, RM-ARC-022
 - **Requirements:** PA-CTRL-004, PA-CTRL-005, PA-CTRL-006, PA-EXEC-023, PA-EXEC-024
 
 ## Goal
-Implement starting and stopping automation such that a runtime is always freshly constructed and never resumed.
+Start, stop, and restart automation predictably, with no restoration of discarded execution state.
 
 ## Scope
-- Implement Start: construct a fresh runtime, load the selected Rune Set, inspect current Known State, and begin from each relevant Weave's entry behavior.
-- Implement Stop: halt all automatic evaluation and action immediately at a safe boundary, discard all transient runtime state, and leave the player in full manual control.
-- Ensure the discarded state includes active Focus progress, Routine call position, Reflex execution position, and any interrupted instruction state.
-- Provide an always-available master control and a clear Off or Active state.
-- Trace every start, stop, and state change.
+- Start: construct a fresh runtime, load the selected valid Rune Set/effective configuration, scan current Known State, initialize the current Focus logical state, and begin at entry behavior.
+- Stop: enter Stopping immediately, prevent any new automatic action, cancel uncommitted work, allow one committed atomic action to finish, enter Off, and discard all activation cursors/call frames/Reflex positions/Focus progress.
+- Provide master lifecycle commands and queryable Off, Active, and Stopping states.
+- Ensure a later Start never restores a previous Routine frame or graph cursor.
+- Provide a restart primitive consumed by T-091A that uses the same stop boundary and then starts fresh.
+- Trace lifecycle transitions and reasons.
 
 ## Out of scope
-- Evaluation scheduling (T-080) and the HUD control (T-103).
+- Event scheduling/evaluation (T-080).
+- Live-edit classification (T-091A).
+- HUD presentation (T-103).
 
 ## Acceptance criteria
-- [ ] Start always produces a fresh runtime and never resumes a prior instruction pointer or call stack.
-- [ ] Stop halts all evaluation and action and discards all transient state.
-- [ ] After stop, no automatic action occurs.
-- [ ] Start and stop are traced.
+- [ ] Start always builds a fresh runtime from current state.
+- [ ] Stop blocks new automatic actions immediately and reaches Off after any committed atomic action finishes.
+- [ ] No automatic action begins after Stop is requested.
+- [ ] All activation/call/route-progress state is discarded at Off.
+- [ ] Restart uses the same boundary and never restores discarded state.
+- [ ] States and reasons are traced.
 
 ## Verification
-- Tests: fresh-start behavior after a stop mid-Routine, complete transient-state discard, no post-stop activity, and trace emission.
+- Tests: fresh Start, stop with no action, pending action, committed action, no post-request selection, complete state discard, and restart.
 
 ## Invariants to preserve
-- Persistence must never serialize an active instruction pointer or hidden call stack for later resume.
+- Runtime execution state is transient and never saved.

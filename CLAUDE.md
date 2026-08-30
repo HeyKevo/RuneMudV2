@@ -1,59 +1,72 @@
 # Rune MUD Project Instructions
 
-## Source of truth
+## Authority and source of truth
 
-- `docs/Rune_MUD_Pre-Alpha_Specification.md` is the authoritative product and gameplay specification for the pre-alpha.
-- Read the relevant specification sections before implementing or reviewing behavior. Do not import the entire specification into this file.
-- The specification overrides older vault notes, abandoned concepts, generated requirements, comments, prototypes, and implementation assumptions when they conflict.
-- Do not edit the specification as part of an implementation task unless the user explicitly asks to change product requirements.
-- Treat requirement IDs (`PA-*`) as stable references. Cite relevant IDs in plans, tests, reviews, and completion summaries where practical.
+- Explicit current user instructions have highest authority.
+- `tasks/<TASK-ID>-*.md` is the authoritative implementation scope for an assigned microtask: what work is authorized, its dependencies, acceptance criteria, verification, requirements, and architecture contracts.
+- `.task/state/<TASK-ID>.json` is the authoritative execution state for that task. Never infer task state from chat history, Git history, checkboxes, or a backlog document.
+- `docs/Rune_MUD_Pre-Alpha_Specification.md` remains the authoritative product/gameplay specification behind the tasks.
+- `.claude/rules/product-contract.md` and `.claude/rules/architecture.md` define standing architectural and product invariants.
+- If an assigned task genuinely conflicts with a product/architecture invariant or another prerequisite contract, do not silently reinterpret either one. Record the task as blocked with the exact conflict.
+- Do not edit the pre-alpha specification or original task definitions during implementation unless the user explicitly asks to revise requirements/tasks.
+
+## Task execution
+
+- When the user assigns a task ID (for example `T-027A`), use `/execute-task T-027A` or follow the same workflow exactly.
+- Before implementation, run `./scripts/taskctl show <TASK-ID>` and `./scripts/taskctl start <TASK-ID>`.
+- All task-state transitions MUST go through `./scripts/taskctl`. Never directly edit `.task/state/*.json`.
+- Implement only the assigned task and work required to satisfy its acceptance criteria. Do not silently absorb unrelated backlog work.
+- If additional work is discovered:
+  - create a non-blocking subtask when the parent can still satisfy every acceptance criterion; or
+  - create a blocking subtask and block the parent when the parent cannot legitimately complete without that work.
+- If blocked by a technical/product/dependency issue that cannot be resolved inside the assigned scope, use `taskctl block` before reporting the blocker.
+- A task may be marked completed only after every acceptance criterion is satisfied and the task's required verification has actually been performed or explicitly permits an unverified external gate.
+- Never end a normal task-execution turn with the assigned task still `in_progress`. The project Stop hook enforces this.
 
 ## Product versus implementation decisions
 
-- The specification defines customer-visible behavior. Choose implementation details, libraries, data structures, algorithms, file organization, and technical patterns using professional judgment.
+- The task and product specification define customer-visible behavior. Choose implementation details, libraries, data structures, algorithms, file organization, and technical patterns using professional judgment.
 - Do not invent product behavior to make implementation easier.
-- When the specification deliberately defers a product decision, preserve an extensible boundary and use only the minimum representative behavior needed for the pre-alpha.
+- When a product decision is deliberately deferred, preserve an extensible boundary and use only the minimum representative behavior required by the assigned task.
 - Do not convert examples or current content lists into closed taxonomies.
 - Do not ask the user routine technical questions. Resolve implementation details autonomously.
-- If a genuine product contradiction blocks progress, first resolve it from specification precedence, established project rules, existing accepted behavior, and the least-committal extensible interpretation. Surface a blocker only when mutually exclusive product requirements cannot coexist.
 
 ## Working method
 
-- Inspect the existing repository before adding new systems. Extend established patterns when they satisfy the specification.
-- For broad work, derive a dependency-aware task breakdown yourself. Do not require the user to provide implementation sequencing.
-- Before editing, identify the applicable `PA-*` requirements and the existing code paths that own the behavior.
-- Implement cohesive vertical behavior rather than disconnected stubs when the assigned scope permits it.
-- Do not silently replace existing working systems with parallel implementations.
-- Keep unfinished catalogues and balancing values data-driven and easy to change.
-- Prefer explicit, inspectable state transitions over hidden behavior, especially in combat and Rune execution.
+- Inspect the existing repository before adding new systems. Extend established patterns when they satisfy the contracts.
+- Before editing, read the assigned task and the relevant `PA-*` requirements / `RM-ARC-*` contracts it cites.
+- Do not create a second planning backlog for work already represented by task files.
+- Do not maintain monolithic `BACKLOG.md`, `COMPLETED.md`, or append-only task-history files. Task definitions and per-task state records are the durable records.
 - Preserve deterministic behavior where the specification requires determinism.
+- Keep unfinished catalogues and balancing values data-driven and replaceable.
 
 ## Architecture invariants
 
-- Follow `.claude/rules/product-contract.md` for non-negotiable gameplay and product invariants.
+- Follow `.claude/rules/product-contract.md` for gameplay/product invariants.
 - Follow `.claude/rules/architecture.md` for structural boundaries and extensibility requirements.
 - Follow `.claude/rules/testing.md` for verification expectations.
+- Follow `.claude/rules/task-management.md` for task lifecycle, blockers, subtasks, and state rules.
 - Manual and automated actions must use the same underlying gameplay rules.
 - Rune automation may consume only Character Known State; never give it unrestricted world-state visibility.
-- The player-facing simple Rune rule interface and advanced graph interface must represent one behavior model, not separate scripting engines.
+- The simple Rune rule interface and advanced graph interface must represent one canonical behavior model.
 
 ## Quality and verification
 
 - A task is not complete merely because it compiles or launches.
-- Add or update automated tests for deterministic simulation behavior and specification invariants when the affected layer is testable.
-- Exercise the affected gameplay path end-to-end when a runnable client or test harness exists.
+- Add/update automated tests for deterministic simulation behavior and invariants when the affected layer is testable.
+- Exercise the affected gameplay path end-to-end when a runnable client or harness exists and the task requires it.
 - Never claim tests, builds, or runtime verification were performed unless they were actually run.
-- Report unresolved defects, intentionally deferred behavior, and remaining requirement dependencies explicitly.
+- Record exact verification evidence through `taskctl complete --verify ...`.
 - Do not hide failures behind placeholder success paths.
 
 ## Agentic workflow
 
-- Use `/implement-spec-task` for implementation work derived from the pre-alpha specification.
-- Use `/spec-compliance-review` for an independent requirements review after meaningful implementation phases or before declaring a feature complete.
-- Keep implementation and compliance review logically separate: a reviewer should identify discrepancies rather than silently redefining the requirement.
+- `/execute-task <TASK-ID>` is the primary implementation workflow.
+- `/spec-compliance-review <TASK-ID or scope>` is the independent requirements review workflow.
+- `/implement-spec-task` is compatibility-only for uncatalogued work; it must create/identify a task before implementation rather than bypassing task tracking.
+- Keep implementation and compliance review logically separate.
 
 ## Current phase
 
 - This repository is building the pre-alpha foundation, not final content or balance.
-- Representative content exists to prove extensible systems. Do not extrapolate representative pre-alpha content into final game limits.
-- Favor architecture that can accommodate later content and rule expansion without changing the established meaning of Tile, Map, Seal, Entity, Action, Rune, Weave, Rune Set, Combat Encounter, or Automation Runtime.
+- Representative content proves extensible systems; it does not establish final limits.

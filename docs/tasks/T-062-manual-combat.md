@@ -1,39 +1,36 @@
 # T-062 — Manual combat turn end-to-end
 
 - **Phase:** 5 — Turn-based combat
-- **Depends on:** T-061B, T-060A, T-033
-- **Architecture contracts:** RM-ARC-007, RM-ARC-010, RM-ARC-012
-- **Requirements:** PA-CORE-002, PA-COMBAT-026, PA-CTRL-002
+- **Depends on:** T-061B, T-060A, T-044C, T-047B
+- **Architecture contracts:** RM-ARC-007, RM-ARC-010, RM-ARC-012, RM-ARC-013, RM-ARC-019, RM-ARC-025
+- **Requirements:** PA-CORE-002, PA-COMBAT-003, PA-COMBAT-026, PA-CTRL-002
 
 ## Goal
-Make a complete combat encounter playable manually, with no Weave configured.
+Make a complete encounter playable manually from normal exploration UI with no Weave or Rune Set configured.
 
 ## Scope
-- Wire manual input to combat: select movement destinations, choose actions and targets, split movement around actions, accept or decline reactions, and end the turn.
-- Route every manual combat command through the shared action pipeline and its turn-authority check.
-- Ensure the manual player and automation see the same set of legal choices.
-- Ensure the player can complete an encounter start to finish manually, against non-player combatants that
-  take and end their own turns through T-060A.
-- Confirm no no-progress watchdog ends the human turn while the player is deciding (RM-ARC-019).
-- Confirm a manual combat action taken while an automated combat decision holds the Combat Action claim
-  triggers full takeover and leaves the player the remaining legal turn resources (RM-ARC-007).
+- Start combat by selecting a known hostile and invoking the shared Engage action; use no debug command.
+- Support manual movement, actions/targets, split movement, Manual Reactions, and End Turn through the shared action pipeline.
+- Use T-059A's Manual Reaction default when automation is Off/no Rune Set exists.
+- Ensure non-player combatants take and end turns through T-060A.
+- Expose the same legal choices automation later consumes.
+- Accept one ordinary manual command issued outside the Character's turn as deferred intent under T-047B. Verify it does not execute or reserve costs early, then executes or cancels after revalidation at the Character's turn.
+- Keep a human turn and Manual Reaction prompt open indefinitely until the player acts.
 
 ## Out of scope
-- Automated combat (T-089).
+- Automated combat decisions (T-089).
+- Manual takeover from active automation (T-092).
 
 ## Acceptance criteria
-- [ ] A full encounter can be won manually with no Weave present.
-- [ ] Non-player combatants take legal turns and end them; the encounter never stalls on their turn.
-- [ ] An out-of-turn manual command is rejected with an authority reason.
-- [ ] The human turn is never force-ended by no-progress protection.
-- [ ] Movement can be split around an action within a single turn.
-- [ ] A reaction can be accepted and declined manually.
-- [ ] The legal choice set is identical to what automation would receive.
+- [ ] A full encounter can be initiated and won manually with no Weave/Rune Set and no debug command.
+- [ ] Non-player combatants take legal turns and end them.
+- [ ] An out-of-turn ordinary manual command is visibly deferred, may be replaced/cancelled, and executes only after legal turn-start revalidation.
+- [ ] Split movement, an Ability, Manual Reaction accept/decline, and End Turn work.
+- [ ] The human turn and prompt never auto-expire through no-progress protection.
+- [ ] The legal-choice source is the same one later used by automation.
 
 ## Verification
-- Run the client and complete an encounter manually against non-player combatants, exercising split movement,
-  an ability, a reaction decision, and End Turn. Include an extended idle pause during the human turn and
-  confirm nothing force-ends it. Record the exact result.
+- Client run from exploration target selection through encounter conclusion, including deferred/replaced/cancelled out-of-turn intents and an extended idle human turn; record exact results.
 
 ## Invariants to preserve
-- Manual and automated combat choose from the same legal actions and resolve through the same rules.
+- Full manual play remains subject to turn-based legality.

@@ -1,0 +1,22 @@
+{
+  "id": "T-044B",
+  "definition": "tasks/T-044B-character-skill-ui.md",
+  "title": "Character and Skill UI",
+  "dependencies": [
+    "T-044A",
+    "T-026"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

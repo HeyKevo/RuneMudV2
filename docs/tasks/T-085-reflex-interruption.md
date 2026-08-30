@@ -2,38 +2,36 @@
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
 - **Depends on:** T-084, T-074, T-027A, T-081A
-- **Architecture contracts:** RM-ARC-004, RM-ARC-006
+- **Architecture contracts:** RM-ARC-004, RM-ARC-006, RM-ARC-021
 - **Requirements:** PA-WEAVE-009, PA-WEAVE-010, PA-EXEC-014, PA-EXEC-019
 
 ## Goal
-Let a higher-priority Reflex interrupt lower-priority work, and guarantee the interrupted work is never resumed at its old position.
+Allow a higher-priority Reflex to displace lower-priority work without corrupting action results or later resuming a discarded activation.
 
 ## Scope
-- Allow a higher-priority Reflex to interrupt a lower-priority Focus, Reflex, or Routine when its trigger requires immediate handling.
-- Interrupt the displaced work through the shared action lifecycle: cancel an uncommitted action with no cost
-  consumed, and let an already committed atomic action resolve before reporting `Interrupted` (RM-ARC-006).
-- Return Interrupted from the displaced work, with a reason.
-- Discard the interrupted activity's execution position entirely.
-- Schedule a new decision boundary only after the interrupting action changes authoritative state or exits;
-  interruption alone is not a state change (RM-ARC-004).
-- When control returns, reevaluate the receiving activity from its entry or current logical state.
-- Enforce that only one action-producing Reflex controls the Character at a time.
-- Trace every interruption with the interrupting and interrupted Weaves.
+- Permit a higher-priority eligible Reflex to interrupt lower-priority Focus/Reflex/Routine work at a legal boundary.
+- If the displaced action is uncommitted, interrupt it with no cost.
+- If it is committed and atomic, let it finish with its real result, then mark the displaced Weave activation Interrupted.
+- Discard displaced Routine call frames and graph cursors; preserve only the current Focus identity and permitted logical objective state such as route progress.
+- After the interrupting Reflex returns, freshly reevaluate the Focus. Do not resume a displaced Routine/call node.
+- Interruption alone does not create a new decision boundary; authoritative effects do. A no-state-change return continues the current cycle with suppression intact.
+- Enforce one action-producing Reflex owner.
+- Trace both action and activity outcomes distinctly.
 
 ## Out of scope
-- Manual takeover, which is a separate hard stop (T-092).
+- Manual takeover (T-092).
 
 ## Acceptance criteria
-- [ ] A higher-priority Reflex interrupts lower-priority work.
-- [ ] The interrupted work returns Interrupted with a reason.
-- [ ] Nothing resumes at the interrupted instruction.
-- [ ] An uncommitted interrupted action consumes no cost, Item, or limited-use charge.
-- [ ] Interruption alone does not schedule a new decision boundary; the interrupting action's state change or
-      exit does.
-- [ ] Only one action-producing Reflex owns the Character at a time.
+- [ ] A higher-priority Reflex displaces lower-priority work.
+- [ ] Uncommitted action interruption consumes nothing.
+- [ ] A committed atomic action finishes with Success/Failed as appropriate; the owning activation separately reports Interrupted.
+- [ ] Displaced Routine/caller frames are not resumed after Reflex Return.
+- [ ] Focus is freshly reevaluated using current state and permitted logical objective state.
+- [ ] Interruption/Return without state change preserves cycle suppression.
+- [ ] Only one action-producing Reflex owns the Character.
 
 ## Verification
-- Tests: interruption by priority, Interrupted result, absence of resume, single-owner enforcement, and trace emission.
+- Tests: both commit states, separate results, discarded nested call frames, fresh Focus evaluation, suppression preservation, single-owner enforcement, and trace distinction.
 
 ## Invariants to preserve
-- Interrupted work is not resumed at its old instruction pointer.
+- A completed action result is never relabeled to describe what happened to its owning Weave.

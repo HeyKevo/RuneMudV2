@@ -1,0 +1,22 @@
+{
+  "id": "T-066A",
+  "definition": "tasks/T-066A-rune-collection-ui.md",
+  "title": "Rune collection and charge UI",
+  "dependencies": [
+    "T-066",
+    "T-044B"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

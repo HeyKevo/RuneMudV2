@@ -1,15 +1,15 @@
 # T-089 — Combat automation turn driver
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
-- **Depends on:** T-088, T-062, T-056, T-047A, T-081A
-- **Architecture contracts:** RM-ARC-005, RM-ARC-007, RM-ARC-010
+- **Depends on:** T-088, T-085, T-062, T-056, T-047A, T-081A
+- **Architecture contracts:** RM-ARC-005, RM-ARC-007, RM-ARC-010, RM-ARC-021
 - **Requirements:** PA-EXEC-004, PA-COMBAT-026, PA-COMBAT-027, PA-COMBAT-028, PA-COMBAT-029
 
 ## Goal
 Let automation take the Character's combat turn, choosing from exactly the same legal options a manual player has.
 
 ## Scope
-- Evaluate the active combat behavior at the start of the Character's turn and again after each resolved movement or action, until it ends the turn or exhausts legal options.
+- Activate or continue the current uninterrupted Combat Routine under RM-ARC-021 at the start of the Character's turn and after each resolved movement or action, until it returns, ends the turn, is interrupted, or exhausts legal options.
 - Draw the legal option set from the same source the manual UI uses.
 - Validate current-turn authority for every ordinary combat action it requests. Automation must not bypass the
   authority check merely because it holds direct access to the action service (RM-ARC-010).
@@ -26,7 +26,7 @@ Let automation take the Character's combat turn, choosing from exactly the same 
 - The non-player enemy turn driver (T-060A), which is a different controller.
 
 ## Acceptance criteria
-- [ ] Automation evaluates at turn start and after each resolved movement or action.
+- [ ] Automation evaluates/continues at turn start and after each resolved movement or action without restarting an uninterrupted multi-step Routine at its entry.
 - [ ] The automated option set matches the manual option set for the same state.
 - [ ] All five listed tactical decisions are expressible and executable.
 - [ ] Automation ends the turn when no useful action remains.
@@ -35,7 +35,7 @@ Let automation take the Character's combat turn, choosing from exactly the same 
 - [ ] The active and pending automated combat action expose their control claims.
 
 ## Verification
-- Tests: evaluation cadence, option-set parity with manual, each tactical decision on a fixed layout, and turn end on exhaustion.
+- Tests: activation/continuation cadence, uninterrupted multi-step Routine progression, option-set parity with manual, each tactical decision on a fixed layout, and turn end on exhaustion.
 
 ## Invariants to preserve
 - Manual and automated turns use the same legal action evaluation.

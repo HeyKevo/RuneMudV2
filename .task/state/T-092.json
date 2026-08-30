@@ -1,0 +1,24 @@
+{
+  "id": "T-092",
+  "definition": "tasks/T-092-manual-takeover.md",
+  "title": "Manual takeover and nonconflicting manual input",
+  "dependencies": [
+    "T-091A",
+    "T-033",
+    "T-027B",
+    "T-047B"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

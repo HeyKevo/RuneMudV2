@@ -1,44 +1,39 @@
 # T-102 — Rune Set loadout manager
 
 - **Phase:** 8 — Authoring UX
-- **Depends on:** T-101, T-076, T-077, T-089A
-- **Architecture contracts:** RM-ARC-013, RM-ARC-014
+- **Depends on:** T-101, T-076, T-077, T-089A, T-091A
+- **Architecture contracts:** RM-ARC-009, RM-ARC-013, RM-ARC-014, RM-ARC-022
 - **Requirements:** PA-UX-011, PA-UX-012, PA-UX-013, PA-SET-003
 
 ## Goal
-Give the player a screen for managing Rune Sets and starting automation without touching any debug interface.
+Give the player a complete Rune Set management screen with safe selection, deletion, Reaction mode, and automation start behavior.
 
 ## Scope
-- Support creating, naming, duplicating, selecting, and deleting Rune Sets.
-- Show the starting Focus, enabled Reflexes with their priority order, referenced Routines, capacity usage
-  against the limit, and any invalid or unavailable components.
-- Show and allow changing the Rune Set's Reaction ownership mode, making it plain whether Reactions are
-  Manual or Automatic (RM-ARC-013).
-- When the player selects a different Rune Set during an active encounter, queue it for after combat and say
-  so, rather than silently replacing the live encounter snapshot (RM-ARC-014).
-- Allow reordering Reflex priority from this screen.
-- Provide the control to select a valid Rune Set and start automation.
-- Block starting an invalid or over-capacity Rune Set, with the specific reason.
+- Create, name, duplicate, select, and delete Rune Sets.
+- Show starting Focus, Reflex priorities, Routines, capacity, validation/unavailability, and Reaction mode.
+- Start automation with a selected valid Rune Set.
+- Outside combat, selecting a different set while automation is active applies through T-091A's safe automatic restart and shows Pending Restart until active.
+- During combat, queue the selection for after combat and show Queued Until Combat Ends.
+- Block deletion while a Rune Set is selected, running, the source of an active combat snapshot, or queued. List every blocking reason and require the player to clear/change that state first.
+- Allow deletion of an inactive, unselected, unqueued set without leaving dangling IDs.
+- Reorder Reflex priorities and preserve stable references.
 
 ## Out of scope
-- The in-play automation HUD (T-103).
-- Reaction ownership behavior itself (T-089A) and the snapshot mechanism (T-091).
-- Usability verification (T-102A).
+- In-play HUD (T-103).
+- Runtime routing/snapshot/edit mechanisms (T-089A/T-091/T-091A).
+- Usability test (T-102A).
 
 ## Acceptance criteria
-- [ ] All five Rune Set management operations are available.
-- [ ] The screen shows starting Focus, Reflexes with priority, Routines, capacity usage, and problems.
-- [ ] The Reaction ownership mode is visible and changeable, and reads clearly as Manual or Automatic.
-- [ ] Selecting a different Rune Set during combat queues it, is reported as queued, and leaves the encounter
-      snapshot unchanged.
-- [ ] Reflex priority can be reordered and the change takes effect.
-- [ ] Automation can be started from here without a debug interface.
-- [ ] An invalid or over-capacity set cannot be started, and the reason is shown.
+- [ ] All management operations work for eligible sets.
+- [ ] Screen shows all required configuration and problem information.
+- [ ] Reaction mode is clear and changeable.
+- [ ] Outside-combat active selection changes through safe restart; combat changes queue.
+- [ ] Selected, running, snapshot-source, and queued Rune Sets cannot be deleted and every reason is shown.
+- [ ] Inactive deletion leaves no dangling selected/queued/reference ID.
+- [ ] A valid set can start automation; invalid/over-capacity sets cannot.
 
 ## Verification
-- Run the client, build two Rune Sets including an over-capacity one, set one to Manual Reactions and one to
-  Automatic, reorder priorities, start automation from the screen, and attempt a Rune Set change during
-  combat to confirm it queues.
+- Client run with several sets: change outside combat, queue during combat, exercise every deletion block and successful deletion, reorder, and start automation.
 
 ## Invariants to preserve
-- The player must be able to select a valid Rune Set and start automation without entering a development or debug interface.
+- Rune Set lifecycle can never leave an invalid selected or queued identity.

@@ -12,10 +12,7 @@ decision boundary, so automation can never decide against a half-published scan.
 ## Scope
 - Implement the single perception service that owns current knowledge of Entities, Nodes, Items,
   containers, exits, and registered environmental state.
-- Implement the full refresh trigger list in RM-ARC-003, at minimum: Tile entry, Character movement,
-  other Entity movement, content appearing or disappearing or respawning or depleting, concealment and
-  reveal changes, line-of-sight obstruction changes, combat actions changing position or visibility,
-  registered perception-modifier changes, and combat start and end where they change information.
+- Implement the full refresh trigger list in RM-ARC-003. This includes world/perception inputs—Tile entry, Character movement, other Entity movement, content appearing/disappearing/respawning/depleting, concealment/reveal, LOS obstruction, lighting/perception modifiers, and combat position/visibility changes—and Character self-state inputs—health, action resources, inventory, equipment, Skills, statuses, ability availability/cooldowns, Rune ownership, and Rune charges.
 - Build a complete `KnownStateSnapshot` per refresh, immutable for the duration of a decision cycle and
   carrying a monotonically increasing version token.
 - Commit the snapshot atomically, then publish exactly one decision boundary carrying the change set.
@@ -38,14 +35,14 @@ decision boundary, so automation can never decide against a half-published scan.
 - [ ] An object moving out of sight is removed from current Known State on the next commit.
 - [ ] A concealed actor's reveal updates Known State exactly once.
 - [ ] A Node respawning becomes known without leaving and re-entering the Tile.
+- [ ] One representative mutation from each self-state family—health/resource, inventory/equipment, Skill/status, and ability/Rune availability—commits a fresh Known State version without a Tile transition.
 - [ ] One gather action changing inventory, Node availability, Skill experience, and Known State produces
       exactly one decision boundary, not four.
 - [ ] Traces carry decision-cycle ID, Known State version, and all coalesced reasons.
 
 ## Verification
 - Tests: atomic dual-detection commit, order independence, snapshot immutability and version monotonicity,
-  target removal on loss of perception, single-commit reveal, in-place respawn visibility, single boundary
-  for a multi-effect action, and trace field presence.
+  target removal on loss of perception, single-commit reveal, in-place respawn visibility, self-state-family refreshes, single boundary for a multi-effect action, and trace field presence.
 
 ## Invariants to preserve
 - Perception converts eligible world information into Known State; automation evaluates only the result.

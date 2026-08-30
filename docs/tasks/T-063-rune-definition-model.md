@@ -1,30 +1,32 @@
 # T-063 — Rune definition model and categories
 
 - **Phase:** 6 — Rune content model
-- **Depends on:** T-006
-- **Requirements:** PA-RUNE-001, PA-RUNE-002, PA-CORE-006
+- **Depends on:** T-062, T-006
+- **Requirements:** PA-RUNE-001, PA-RUNE-002, PA-RUNE-003, PA-CORE-006
 
 ## Goal
-Define what a Rune is structurally, as extensible content rather than a closed language baked into enums or switch statements.
+Define the extensible Rune content model and category vocabulary without hard-coding a final catalogue.
 
 ## Scope
-- Define a Rune definition with a stable id, a category, typed inputs and outputs, parameters, and an evaluation contract.
-- Preserve the generic categories: trigger, condition, value, operator, selector, action, flow or call, and exit.
-- Keep the runtime free to use internal discriminators while ensuring a new Rune definition never requires redesigning the evaluator.
-- Separate the structural definition from ownership, unlock, and charges, which T-066 owns.
+- Define a Rune definition with stable registry definition ID, display data, category, typed input/output declarations, legal contexts, ownership requirement, and parameter schema.
+- Support open categories including Trigger, Condition, Selector, Value, Logic/Operator, Action, Call/Flow, and Exit.
+- Keep definition identity separate from the later player-authored `RuneInstanceId` provided by T-063A.
+- Register Rune definitions through the content registry.
+- Keep current examples representative rather than exhaustive.
 
 ## Out of scope
-- Concrete Rune content (T-067 to T-071).
-- Weave structure (T-072).
+- Authored-object identity primitives (T-063A).
+- Typed connection rules (T-064).
+- Actual Rune content (T-067 through T-071).
 
 ## Acceptance criteria
-- [ ] A Rune is described entirely by data plus a registered evaluation contract.
-- [ ] All eight generic categories are representable.
-- [ ] A new Rune can be added without modifying the evaluator.
-- [ ] Structural definition carries no ownership or charge state.
+- [ ] Rune definitions are data-driven and registry-addressed.
+- [ ] Categories are open and no switch exhaustively defines the future catalogue.
+- [ ] Definition identity and authored instance identity are distinct concepts.
+- [ ] A new Rune definition can be added through data alone.
 
 ## Verification
-- Tests: representation of each category, addition of a new Rune without evaluator changes, and separation of definition from ownership.
+- Tests: data-only registration, open category extension, identity distinction, and parameter schema.
 
 ## Invariants to preserve
-- The Rune catalogue is not limited to current vault folders or pre-alpha examples.
+- Representative pre-alpha Runes never become a closed final list.

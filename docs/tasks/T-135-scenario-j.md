@@ -2,37 +2,31 @@
 
 - **Phase:** 13 — Acceptance scenarios
 - **Depends on:** T-134, T-118, T-066, T-027A
-- **Architecture contracts:** RM-ARC-006
+- **Architecture contracts:** RM-ARC-003, RM-ARC-005, RM-ARC-006
 - **Requirements:** PA-RUNE-006, PA-RUNE-007, PA-EXEC-017
 
 ## Goal
-Prove charge consumption, zero-charge behavior, and lower-priority fallback all work together.
+Prove charge commitment, zero-charge behavior, Known State refresh, and lower-priority fallthrough.
 
 ## Scope
-Execute and verify the scenario end to end:
-
-1. Equip a Rune Set containing a charged limited-use Action Rune.
-2. Trigger the action successfully until its uses reach zero.
-3. Trigger its rule again.
-
-Verify that successful uses reduce the count, failed prerequisites do not, the Weave remains saved at zero,
-and lower-priority behavior proceeds when the Rune is unavailable. Verify further that charge consumption
-occurs exactly once, at action Commit: a cancellation before Commit, or a failed availability check, consumes
-no charge at all. Add an automated integration test.
+1. Equip a Rune Set with a charged limited-use Action Rune.
+2. Trigger valid uses until charges reach zero.
+3. Trigger again and observe Unavailable/fallthrough.
+4. Verify a charge is consumed exactly once at Commit after target/prerequisites pass.
+5. Verify missing target, failed prerequisite, pre-Commit cancellation/interruption, and duplicate-Commit attempt do not over-consume.
+6. Verify a committed atomic action keeps the consumed charge even if its owning Weave is interrupted after completion.
+7. Acquire more charges and verify one Known State refresh restores use.
 
 ## Acceptance criteria
-- [ ] Each successful execution decrements the remaining uses, and the count is visible.
-- [ ] A failed prerequisite or invalid target consumes nothing.
-- [ ] A charge is consumed exactly once, at Commit, verified against a repeated-commit attempt.
-- [ ] A pre-commit cancellation consumes no charge.
-- [ ] A failed availability check consumes no charge.
-- [ ] Remaining charges are visible through the player-facing Rune collection screen.
-- [ ] At zero the Weave remains saved and the Rune reports Unavailable at runtime.
-- [ ] A lower-priority rule proceeds while the Rune is unavailable.
-- [ ] Obtaining more charges restores the behavior.
+- [ ] Each committed execution decrements once and count is visible.
+- [ ] Missing target/prerequisite and pre-Commit termination consume nothing.
+- [ ] Duplicate Commit cannot double-consume.
+- [ ] Post-action activity interruption does not refund a committed charge.
+- [ ] Zero charges keep the Weave saved, return Unavailable, and allow fallback.
+- [ ] Replenishing charges refreshes Known State and restores eligibility.
 
 ## Verification
-- Automated integration test plus a client run. Record the exact result of each.
+- Automated integration test plus client run; record actual results.
 
 ## Pass condition
-Successful uses reduce the count, failed prerequisites do not, the Weave remains saved at zero, and lower-priority behavior may proceed when the Rune is unavailable.
+Charges follow the shared Commit contract and never corrupt the saved Weave.

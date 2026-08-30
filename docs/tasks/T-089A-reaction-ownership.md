@@ -1,43 +1,37 @@
-# T-089A — Reaction ownership policy
+# T-089A — Rune Set Reaction control integration
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
-- **Depends on:** T-089, T-076, T-059
-- **Architecture contracts:** RM-ARC-013
+- **Depends on:** T-089, T-076, T-059A
+- **Architecture contracts:** RM-ARC-013, RM-ARC-014
 - **Requirements:** PA-COMBAT-023, PA-COMBAT-025, PA-SET-001, PA-CTRL-007, PA-UI-017
 
 ## Goal
-Make it explicit and configurable whether the player or the runtime owns a Reaction opportunity, so the two
-paths cannot both fire or both stall.
+Bind Rune Set configuration and combat snapshots to the Reaction routing policy already defined by T-059A.
 
 ## Scope
-- Add a Reaction ownership mode to the Rune Set model, supporting at minimum Manual Reactions and Automatic
-  Reactions, without closing the set of future modes.
-- Under Manual Reactions, route the opportunity to the player prompt and do not let automation choose. A
-  manual Reaction selected this way is nonconflicting and does not stop unrelated automation.
-- Under Automatic Reactions, evaluate eligible Reaction Reflexes in priority order and decline cleanly when
-  none produces a legal Reaction, without stalling the encounter.
-- Suppress the manual prompt when Automatic Reactions owns the opportunity, while keeping Stop Automation
-  reachable within the opportunity's legal lifetime.
-- Expose the mode for the Rune Set UI (T-102) and include it in the persisted Rune Set contract (T-122).
-- Trace the owning policy, the opportunity, the evaluated Reflexes, and the outcome.
+- Read Reaction mode from the active Rune Set outside combat and from the combat snapshot during combat.
+- Supply that effective mode to T-059A; do not duplicate routing logic.
+- Under Manual mode, prevent automated selection and let the prompt path own the opportunity.
+- Under Automatic mode, expose the opportunity to eligible Reaction Reflex evaluation and clean decline.
+- Keep manual default behavior when automation is Off/no valid set exists.
+- Expose mode/status for T-102/T-103 and persistence of saved Rune Set configuration in T-122.
+- Trace configured mode, effective source, and routing outcome.
 
 ## Out of scope
-- The manual prompt presentation itself (T-061B).
-- Automatic selection execution (T-090), which consumes this policy.
+- Opportunity creation/routing defaults (T-059/T-059A).
+- Automatic Reaction execution details (T-090).
+- UI rendering (T-061B/T-102).
 
 ## Acceptance criteria
-- [ ] The Rune Set carries an explicit Reaction ownership mode, and adding a future mode needs no redesign.
-- [ ] Manual Reactions prompt the player and automation does not select a Reaction.
-- [ ] A manual Reaction under Manual Reactions does not stop unrelated automation.
-- [ ] Automatic Reactions selects deterministically in Reflex priority order.
-- [ ] Automatic Reactions with no eligible Reflex declines cleanly rather than stalling.
-- [ ] The manual prompt does not appear under Automatic Reactions, and Stop Automation stays available.
-- [ ] The mode is exposed to the Rune Set UI and included in the persistence contract.
+- [ ] Active Rune Set mode controls routing outside combat.
+- [ ] Combat uses the frozen snapshot mode.
+- [ ] Automation Off/no set remains Manual.
+- [ ] Manual and Automatic paths never both receive one opportunity.
+- [ ] A future Reaction mode can be added without redesigning Rune Set references or the router.
+- [ ] Effective source/mode is traced.
 
 ## Verification
-- Tests: mode presence and extensibility, manual routing with automation suppressed, nonconflicting manual
-  Reaction, deterministic automatic selection, clean decline, prompt suppression, and Stop availability.
+- Tests: selected-set mode, snapshot mode, no-set default, mutual exclusion, extensibility, and traces.
 
 ## Invariants to preserve
-- Reactions execute only when their trigger and resources permit.
-- Manual control of a capability intentionally left manual must not disable unrelated Reflexes.
+- T-059A is the sole opportunity router.

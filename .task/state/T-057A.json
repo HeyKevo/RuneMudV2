@@ -1,0 +1,22 @@
+{
+  "id": "T-057A",
+  "definition": "tasks/T-057A-ability-effects.md",
+  "title": "Generic ability effect model",
+  "dependencies": [
+    "T-057",
+    "T-028"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

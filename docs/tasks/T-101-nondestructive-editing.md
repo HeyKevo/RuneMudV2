@@ -1,39 +1,37 @@
-# T-101 — Non-destructive editing tools
+# T-101 — Non-destructive editing and safe live application
 
 - **Phase:** 8 — Authoring UX
-- **Depends on:** T-098B, T-093A, T-072A
-- **Architecture contracts:** RM-ARC-009
-- **Requirements:** PA-EDIT-005, PA-EDIT-002, PA-WEAVE-001
+- **Depends on:** T-098B, T-093A, T-072A, T-091A
+- **Architecture contracts:** RM-ARC-009, RM-ARC-022
+- **Requirements:** PA-EDIT-002, PA-EDIT-003, PA-EDIT-005, PA-WEAVE-001
 
 ## Goal
-Make the editor safe to experiment in: undo, redo, duplication, and confirmation before destructive deletion.
+Make the editor safe to experiment in and surface exactly when a saved change is active.
 
 ## Scope
-- Implement undo and redo across rule-view and graph-view edits, over the canonical model so both views stay consistent.
-- Implement duplication of a rule, a Weave, and a Rune Set.
-- Block deletion of a Weave that is referenced by another Weave or Rune Set. In pre-alpha this is a block, not
-  a confirmation: the user must remove the references first (RM-ARC-009).
-- List every referring Rune Set and Weave when a deletion is blocked, so the user can find and remove them.
-- Never allow a confirmation to leave a dangling reference behind.
-- Allow saved Weaves to be opened and edited at any time.
+- Implement undo/redo across rule and graph views on the canonical model.
+- Implement duplication of a rule, Weave, and Rune Set with new stable IDs.
+- Block deletion of a referenced Weave and list all referrers.
+- Allow any saved Weave to be opened and edited.
+- On save, consume T-091A application status and show `Saved`, `Pending Restart`, or `Queued Until Combat Ends`.
+- Confirm that behavior-affecting edits to the active exploration configuration apply through the automatic safe restart; do not mutate the running graph in place.
+- Keep rename-only edits immediate and reference-safe.
 
 ## Out of scope
-- The combat snapshot boundary (T-091).
+- Rune Set selected/active deletion rules (T-102).
+- Combat snapshot implementation (T-091).
 
 ## Acceptance criteria
-- [ ] Undo and redo work across both views and restore the same canonical state.
-- [ ] Rules, Weaves, and Rune Sets can be duplicated.
-- [ ] Deleting a referenced Weave is blocked, not merely confirmed.
-- [ ] Every referring Rune Set and Weave is listed when deletion is blocked.
-- [ ] Deletion succeeds once the last reference is removed.
-- [ ] No path exists by which a deletion leaves a dangling reference.
-- [ ] Any saved Weave can be opened and edited.
+- [ ] Undo/redo keeps both views synchronized.
+- [ ] Duplicates receive new IDs.
+- [ ] Referenced Weave deletion is blocked with complete referrer list.
+- [ ] Any saved Weave can be edited.
+- [ ] Active exploration edits display Pending Restart and apply through T-091A.
+- [ ] Combat edits display Queued Until Combat Ends.
+- [ ] Rename-only edits require no runtime restart and break no reference.
 
 ## Verification
-- Run the client and exercise undo and redo across both views, duplicate each object kind, attempt to delete
-  a referenced Routine and confirm the block plus the referrer list, then remove the references and confirm
-  the deletion proceeds. Test that no code path can produce a dangling reference.
+- Client run exercising undo/redo, duplication, blocked deletion, active edit, combat edit, and rename; verify canonical state and runtime application status.
 
 ## Invariants to preserve
-- The editor must support undo, redo, and duplication, and must never permit a silent dangling reference.
-- Deletion of a referenced Weave is blocked in pre-alpha until its referrers are removed.
+- A running graph is never mutated in place.

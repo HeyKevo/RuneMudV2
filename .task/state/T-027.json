@@ -1,0 +1,22 @@
+{
+  "id": "T-027",
+  "definition": "tasks/T-027-action-model.md",
+  "title": "Action request, result, and routing model",
+  "dependencies": [
+    "T-021",
+    "T-007"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

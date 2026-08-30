@@ -2,42 +2,39 @@
 
 - **Phase:** 13 — Acceptance scenarios
 - **Depends on:** T-125A, T-062, T-115, T-117, T-044A, T-044C
-- **Architecture contracts:** RM-ARC-012, RM-ARC-019
-- **Requirements:** PA-CORE-002, PA-CTRL-001, PA-CTRL-002, PA-COMBAT-014
+- **Architecture contracts:** RM-ARC-010, RM-ARC-012, RM-ARC-013, RM-ARC-019, RM-ARC-025
+- **Requirements:** PA-CORE-002, PA-CTRL-001, PA-CTRL-002, PA-COMBAT-026
 
 ## Goal
-Prove the whole game is playable manually with automation off and no Weave configured.
+Prove the representative game loop is playable manually with no Weave or Rune Set.
 
 ## Scope
-Execute and verify the scenario end to end:
+Execute end to end:
 
-1. Start with automation Off.
-2. Move through multiple Overworld Tiles manually.
-3. Enter a Tile with an Iron Node.
-4. Equip the Pickaxe through the player-facing inventory UI, mine manually, then unequip it through the same
-   UI and confirm the next mining attempt reports No Pickaxe.
-5. Enter a Tile holding several known interactables and select among them through the player-facing target
-   selection control.
-6. Enter combat manually.
-7. Move, spend Action Points, split movement around an action, use an ability, use or decline a Reaction, and end the turn.
-8. Take an extended pause during the human turn and confirm no no-progress watchdog ends it.
-9. Let non-player combatants take and end their own turns through the shared action layer.
-10. Defeat the enemies and return to exploration.
-
-Add an automated integration test for every step that can run without rendering, and record what required a client run.
+1. Start with automation Off and no Rune Set selected.
+2. Move through multiple Overworld Tiles.
+3. Equip/carry a Pickaxe through player UI and mine an Iron Node manually.
+4. Select a known hostile and invoke Engage through normal gameplay UI.
+5. In combat, split movement around an Ability, spend AP, accept or decline a Manual Reaction, and End Turn.
+6. Let non-player opponents take legal turns.
+7. Defeat them and return to exploration.
+8. Issue an ordinary command during an enemy turn; verify it is accepted as one pending intent, reserves nothing, and executes only after turn-start revalidation. Also replace and cancel a pending command once.
+9. Submit a direct out-of-turn ActionRequest through a test seam and verify Turn Authority rejects it.
+10. Leave the human turn idle beyond watchdog duration and verify it remains open.
 
 ## Acceptance criteria
-- [ ] Every step completes with no Rune Weave configured and without any debug command.
-- [ ] The Pickaxe is equipped and unequipped through player-facing UI, and its state affects mining.
-- [ ] Multiple known interactables in one Tile can be selected among through player-facing UI.
-- [ ] Non-player combatants take legal turns and end them; the encounter never stalls on their turn.
-- [ ] An extended human-turn pause is never ended by no-progress protection.
-- [ ] Split movement around an action works within one turn.
-- [ ] A Reaction can be both used and declined.
-- [ ] Combat concludes and exploration resumes.
+- [ ] No Weave, Rune Set, or debug command is required.
+- [ ] Manual Engage starts combat through the shared action path.
+- [ ] Manual Reaction ownership defaults correctly with automation Off/no set.
+- [ ] Split movement, AP, Ability, Reaction, and End Turn work.
+- [ ] Enemy turns complete.
+- [ ] Out-of-turn player input is accepted as replaceable/cancellable pending intent and executes only when legal.
+- [ ] A direct out-of-turn ActionRequest remains rejected by authority.
+- [ ] Human turn does not auto-expire.
+- [ ] Exploration resumes after victory.
 
 ## Verification
-- Automated integration test for the simulation-side steps, plus a client run of the full scenario. Record the exact result of each.
+- Automated integration coverage plus a full client run; record actual results.
 
 ## Pass condition
-No Rune Weave is required to complete the scenario.
+The scenario completes with no automation configuration.

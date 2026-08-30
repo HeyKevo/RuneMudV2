@@ -1,52 +1,44 @@
-# T-027A — Action execution lifecycle and control claims
+# T-027A — Action execution lifecycle and outcome semantics
 
 - **Phase:** 3 — Shared action layer
 - **Depends on:** T-027
-- **Architecture contracts:** RM-ARC-006, RM-ARC-007
-- **Requirements:** PA-CORE-001, PA-CTRL-003, PA-CTRL-008, PA-EXEC-014, PA-EXEC-015, PA-EXEC-017
+- **Architecture contracts:** RM-ARC-005, RM-ARC-006
+- **Requirements:** PA-CORE-001, PA-CTRL-003, PA-EXEC-014, PA-EXEC-015, PA-EXEC-016, PA-EXEC-017
 
 ## Goal
-Give every action one commitment model, so cancellation, interruption, cost, and charge behavior cannot
-differ per action or per caller, and so manual takeover can be decided from what is actually running.
+Give every action one lifecycle so addressability, preflight failures, commitment, costs, charges, and interruption cannot differ by caller or action type.
 
 ## Scope
-- Implement the lifecycle: Requested, Availability Checked, Validated, Committed, Resolving, Completed
-  with an `ActionResult`.
-- Implement the availability check as a pure, side-effect-free query usable by manual UI, the Rune palette,
-  and automation rule selection.
-- Apply the pre-alpha cost policy: nothing consumed before Commit; declared costs and limited-use charges
-  consumed or reserved exactly once at Commit; post-Commit interruption returns `Interrupted` with no
-  default refund.
-- Apply effects atomically at resolution. Staged or partial effects are not required for pre-alpha, but the
-  definition must be able to declare them later.
-- Map an unexpected implementation exception to an explicit `Failed` result with a reason and a trace entry.
-- Add control claims to the action definition using an extensible set: Movement, Interaction, Combat Action,
-  Target Selection, Reaction, Inventory/Equipment.
-- Expose the active and pending automated action's claims so conflict detection can query them.
-- Require each action definition to declare availability requirements, cost policy, commit point,
-  interruptibility, control claims, effect definitions, and result and failure policy.
-- Trace every lifecycle stage transition.
+- Implement `Requested -> Addressability Checked -> Preflight Validated -> Committed -> Resolving -> Completed`.
+- Implement side-effect-free addressability checking for broad context and required target context. A target-requiring request with no valid target is not addressable.
+- Implement side-effect-free preflight that returns `Ready` or the typed immediate result/reason the submitted request would produce, such as `Failed: No Pickaxe` or `Unavailable: Insufficient Mana`.
+- When an addressable request is submitted, emit its typed preflight failure as the action result; do not silently omit it.
+- Consume AP, resources, Items, and limited-use Rune charges exactly once at Commit, after target and prerequisites validate.
+- Before Commit, explicit cancellation returns Cancelled and external displacement may return Interrupted; both consume nothing.
+- After Commit, let an atomic pre-alpha action finish and return its real Success or Failed result. Report any later control transfer as interruption of the owning Weave activity, not as a false Interrupted action result.
+- Permit post-Commit action interruption only through a future staged-effect definition with an explicit partial-result policy. Do not implement staged effects for pre-alpha.
+- Convert unexpected implementation exceptions into explicit Failed results with trace data.
+- Require each action definition to declare addressability, preflight requirements, costs, commit point, interruptibility, effects, and failure policy. T-027B extends that definition with control claims.
+- Trace every lifecycle transition.
 
 ## Out of scope
-- Individual actions (T-029 to T-032).
-- Takeover behavior on conflict (T-092).
-- Combat turn authority (T-047A).
+- Action control claims and stop coordination (T-027B).
+- Individual actions (T-029 through T-032A).
+- Combat authority (T-047A).
 
 ## Acceptance criteria
-- [ ] The availability check runs with no observable side effect and is reusable by every caller.
-- [ ] Cancelling before Commit consumes no AP, resource, Item, or limited-use charge.
-- [ ] Commit consumes declared costs and charges exactly once, verified against a double-commit attempt.
-- [ ] Interrupting after Commit returns `Interrupted` and does not refund by default.
-- [ ] An action definition missing a required declaration fails registration with a clear reason.
-- [ ] Claims are queryable for the currently executing and pending automated action.
-- [ ] An unexpected exception becomes `Failed` with a reason, never `Success` and never silently skipped.
+- [ ] Addressability and preflight checks are side-effect free.
+- [ ] A missing required target is not addressable.
+- [ ] A submitted addressable action with a missing tool or insufficient resource returns the corresponding typed result and message.
+- [ ] Cancelling or interrupting before Commit consumes nothing.
+- [ ] Commit consumes declared costs and charges exactly once, including under a duplicate-commit attempt.
+- [ ] A committed atomic action finishes with its real outcome; a later activity interruption cannot overwrite that result.
+- [ ] An incomplete action definition fails registration clearly.
+- [ ] An unexpected exception becomes Failed and is traced.
 
 ## Verification
-- Tests: side-effect-free availability, pre-commit cancellation consuming nothing, exactly-once commit,
-  post-commit interruption semantics, atomic effect application, incomplete-definition rejection, claim
-  querying, and exception mapping. Confirm every stage emits a trace entry.
+- Tests: addressability, side-effect-free preflight, observable No Pickaxe and Insufficient Mana results, pre-Commit Cancelled/Interrupted, exactly-once Commit, committed-success followed by activity interruption, incomplete-definition rejection, and exception mapping.
 
 ## Invariants to preserve
-- One authoritative gameplay action path per capability.
-- Action source is recorded for tracing but never changes legality, cost, outcome, or progression.
-- Never turn an unexpected implementation exception into a gameplay `Success`.
+- Mutable gameplay prerequisites produce observable action results instead of silently disappearing from rule evaluation.
+- Atomic effects that committed are never rolled back or mislabeled as Interrupted.

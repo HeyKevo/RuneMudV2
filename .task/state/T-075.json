@@ -1,0 +1,23 @@
+{
+  "id": "T-075",
+  "definition": "tasks/T-075-routine-calls-recursion.md",
+  "title": "Routine calls, result routes, and acyclic call validation",
+  "dependencies": [
+    "T-073",
+    "T-071",
+    "T-072A"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

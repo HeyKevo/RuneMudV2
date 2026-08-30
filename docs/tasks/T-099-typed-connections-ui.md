@@ -1,29 +1,29 @@
 # T-099 — Typed connection enforcement in the graph editor
 
 - **Phase:** 8 — Authoring UX
-- **Depends on:** T-098, T-064
+- **Depends on:** T-098A, T-064
 - **Requirements:** PA-UX-007, PA-VALID-002
 
 ## Goal
-Stop invalid graph connections at the moment the player attempts them, using the same type rules validation uses.
+Stop invalid graph connections at the moment the player attempts them, using the same compatibility rules as validation.
 
 ## Scope
 - Communicate each port's type visually.
-- Prevent an incompatible connection from being created, and explain why.
-- Highlight compatible targets while a connection is being drawn.
-- Use the T-064 compatibility check, never a duplicate UI-side rule set.
+- Prevent an incompatible connection and explain why.
+- Highlight compatible targets while drawing a connection.
+- Use T-064's compatibility service, never duplicate UI-side logic.
 
 ## Out of scope
-- Structural validation beyond connection typing (T-100).
+- Structural validation beyond typing (T-100).
 
 ## Acceptance criteria
 - [ ] Port types are visually communicated.
-- [ ] An incompatible connection cannot be created and the reason is shown.
-- [ ] Compatible targets are indicated during connection.
-- [ ] The editor and validation share one compatibility implementation.
+- [ ] Incompatible connections cannot be created and show a reason.
+- [ ] Compatible targets are indicated.
+- [ ] Editor and validator share one compatibility implementation.
 
 ## Verification
-- Run the client and attempt an incompatible connection; confirm rejection and reason. Test that editor and validation agree on the same pair.
+- Client run after T-098A: create valid and invalid connections and compare UI decisions with model validation tests.
 
 ## Invariants to preserve
-- Graph connections must communicate compatible input and output types and prevent invalid connections.
+- Connection legality has one source of truth.

@@ -20,8 +20,7 @@ movement afterward.
 
 Also verify turn authority and enemy turns:
 
-1. An out-of-turn ordinary combat action is rejected identically whether the caller is manual input, enemy
-   AI, or Rune automation, including when the request is constructed directly.
+1. A directly submitted out-of-turn ordinary `ActionRequest` is rejected identically for Manual, non-player AI, and Rune-automation sources. This test bypasses the player command-intent layer deliberately; normal player UI input follows T-047B.
 2. Enemy turns execute through the generic turn driver and terminate reliably.
 
 Add an automated integration test on a fixed layout.
@@ -32,7 +31,7 @@ Add an automated integration test on a fixed layout.
 - [ ] Resources are spent correctly and Unavailable actions fall through.
 - [ ] It reevaluates after the action and continues or ends the turn.
 - [ ] The same layout produces the same decision every run.
-- [ ] An out-of-turn ordinary action is rejected for manual, AI, and automation callers alike.
+- [ ] Direct out-of-turn ActionRequests are rejected for Manual, AI, and automation sources alike, while normal player UI input remains governed by the deferred-intent contract.
 - [ ] Enemy turns execute and terminate; the encounter never stalls on an enemy turn.
 
 ## Verification

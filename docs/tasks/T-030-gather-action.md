@@ -2,29 +2,32 @@
 
 - **Phase:** 3 — Shared action layer
 - **Depends on:** T-028, T-024, T-023, T-026
-- **Requirements:** PA-GATHER-002, PA-GATHER-003, PA-ITEM-003, PA-SKILL-004
+- **Architecture contracts:** RM-ARC-005, RM-ARC-006
+- **Requirements:** PA-GATHER-002, PA-GATHER-003, PA-ITEM-003, PA-SKILL-004, PA-EXEC-016
 
 ## Goal
-Implement gathering as one shared action that works identically when chosen manually or by a Rune, including the No Pickaxe failure case.
+Implement gathering once for manual and automated use, including an observable soft No Pickaxe result.
 
 ## Scope
-- Implement the Gather/Mine action: validate Node availability, interaction range, and the equipment prerequisite; then produce output Items and Skill progress on success.
-- Return Failed with reason No Pickaxe when the tool prerequisite is unmet, consuming no Node output and leaving the Node unchanged.
-- Return an appropriate failure when the Node is depleted or out of range.
-- Emit trace entries and a displayable message for every outcome.
+- Implement Gather/Mine: validate target context, Node availability, range, and equipment prerequisite; produce Items, depletion, and Skill progress on success.
+- Treat a known target with no Pickaxe as addressable but preflight-blocked. A submitted request returns `Failed: No Pickaxe`, changes nothing, and remains a soft result.
+- Return distinct soft results for depleted, out-of-range, target lost, and target unreachable cases.
+- Use the shared lifecycle for Commit and atomic world changes.
+- Emit trace and displayable feedback for every result.
 
 ## Out of scope
-- Choosing which Node to gather (selectors, T-069).
+- Selecting the Node (T-069/T-082).
 - Node content definitions (T-117).
 
 ## Acceptance criteria
-- [ ] Gathering with the required tool succeeds, yields output, depletes the Node, and grants Skill progress.
-- [ ] Gathering without the tool returns Failed: No Pickaxe, changes nothing, and does not stop automation.
-- [ ] Gathering a depleted or out-of-range Node fails with its own distinct reason.
-- [ ] Manual and automated gathering produce identical prerequisites and outputs.
+- [ ] Gathering with the required tool yields output, depletes the Node, and grants Skill progress atomically.
+- [ ] Gathering without the tool is attempted, returns Failed: No Pickaxe, changes nothing, and permits rule fallthrough.
+- [ ] The preflight UI can predict No Pickaxe without consuming anything.
+- [ ] Depleted, out-of-range, target-lost, and unreachable cases have distinct results.
+- [ ] Manual and automated gathering are identical.
 
 ## Verification
-- Tests: success path, No Pickaxe path with unchanged Node, depleted and out-of-range paths, manual/automation parity.
+- Tests: success transaction, No Pickaxe attempt and fallthrough, preflight prediction, all distinct failure paths, unchanged Node on failure, and caller parity.
 
 ## Invariants to preserve
-- Ordinary task failures are soft and must not stop the Automation Runtime.
+- Ordinary task failure is observable and soft.

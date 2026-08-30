@@ -1,47 +1,38 @@
-# T-081A — Decision-cycle fallthrough and soft-failure suppression
+# T-081A — Decision-cycle fallthrough and soft-result suppression
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
 - **Depends on:** T-081, T-020A, T-027A
 - **Architecture contracts:** RM-ARC-004, RM-ARC-005
-- **Requirements:** PA-EXEC-006, PA-EXEC-008, PA-EXEC-009, PA-EXEC-016, PA-EXEC-022, PA-EXEC-029
+- **Requirements:** PA-EXEC-006, PA-EXEC-008, PA-EXEC-009, PA-EXEC-016, PA-EXEC-017, PA-EXEC-022, PA-EXEC-029
 
 ## Goal
-Stop a soft failure from starving everything below it. A rule that just failed without changing anything
-must not be re-selected inside the same decision cycle.
+Prevent a failed high-priority action from repeatedly starving lower-priority behavior.
 
 ## Scope
-- Give each decision cycle an ID and bind it to exactly one committed Known State version from T-020A.
-- Track, per cycle, which rules have been attempted.
-- When an attempted action returns a soft result without producing an authoritative state change, mark that
-  rule attempted for the remainder of the cycle and continue evaluating below it.
-- Prevent any rule from executing twice in one decision cycle unless an explicit supported construct
-  requires it; the pre-alpha has no general loop Rune.
-- Reset attempt tracking when a new decision boundary is produced by an authoritative state change or
-  another legitimate trigger.
-- Distinguish continuing within the current cycle from scheduling a new cycle.
-- Trace the decision-cycle ID, Known State version, coalesced trigger reasons, attempted and suppressed rule
-  IDs, and the selected action or idle result.
+- Bind each decision cycle to one immutable Known State version and track attempted/suppressed `RuleId`s.
+- When an action returns a soft Failed, Unavailable, Cancelled, or other configured soft result without authoritative state change, suppress that rule for the rest of the current cycle and continue below it.
+- Preserve suppression through Routine/Reflex Return when no authoritative state changed.
+- Start a new cycle and reset attempt tracking only after a committed authoritative state change or a distinct legitimate external trigger published through RM-ARC-004.
+- Never treat Return alone as a new cycle.
+- Allow a hard movement result to escape to T-087 rather than falling through.
+- Prevent a rule from executing twice in one cycle absent an explicit supported construct.
+- Trace cycle ID, Known State version, trigger reasons, attempted/suppressed rules, and final selection/idle state.
 
 ## Out of scope
-- Priority selection and condition evaluation themselves (T-081).
-- Runaway protection thresholds (T-088).
-- Combat turn decision cadence (T-089).
+- Base condition/priority evaluation (T-081).
+- Runaway thresholds (T-088).
+- Combat turn cadence (T-089).
 
 ## Acceptance criteria
-- [ ] `Iron Detected -> Mine -> Failed: No Pickaxe` suppresses that rule for the rest of the cycle and a
-      lower-priority rule proceeds.
-- [ ] `Health < 50% -> Heal -> Unavailable: Insufficient Mana` falls through to a lower-priority combat rule.
-- [ ] The suppressed rule is not immediately reselected by a freshly scheduled cycle with no state change.
-- [ ] Equipping the Pickaxe changes state, opens a new cycle, and mining becomes eligible again.
-- [ ] A rule cannot execute twice within one decision cycle.
-- [ ] One decision cycle evaluates against exactly one Known State version.
-- [ ] Traces carry cycle ID, Known State version, coalesced reasons, and attempted and suppressed rule IDs.
+- [ ] No Pickaxe suppresses its rule and a lower-priority rule proceeds in the same cycle.
+- [ ] Insufficient Mana does the same during a combat decision.
+- [ ] A no-state-change Routine/Reflex Return cannot reset suppression and reselect the same rule.
+- [ ] Equipping a Pickaxe commits state, starts a new cycle, and permits mining again.
+- [ ] Hard Movement Stop does not fall through.
+- [ ] One cycle uses one Known State version and each rule executes at most once.
 
 ## Verification
-- Tests: No Pickaxe fallthrough, Insufficient Mana fallthrough, no same-cycle reselection, new-cycle
-  eligibility after a real state change, single-execution enforcement, one-version-per-cycle binding, and
-  trace field content.
+- Tests: both soft failures, Return suppression preservation, real-state reset, hard movement escape, single-version binding, and trace fields.
 
 ## Invariants to preserve
-- Ordinary failures remain observable without terminating the runtime.
-- Behavior is determined by rule priority, never by event emission order.
+- Soft failures remain visible but cannot spin forever in one decision cycle.

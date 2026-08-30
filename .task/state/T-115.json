@@ -1,0 +1,23 @@
+{
+  "id": "T-115",
+  "definition": "tasks/T-115-overworld-content.md",
+  "title": "Authored Overworld content",
+  "dependencies": [
+    "T-044",
+    "T-024",
+    "T-025"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

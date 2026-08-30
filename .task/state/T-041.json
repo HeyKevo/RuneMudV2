@@ -1,0 +1,23 @@
+{
+  "id": "T-041",
+  "definition": "tasks/T-041-main-hud.md",
+  "title": "Main HUD: character status and Tile identity",
+  "dependencies": [
+    "T-035",
+    "T-018",
+    "T-008"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

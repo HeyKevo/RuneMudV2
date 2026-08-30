@@ -1,0 +1,26 @@
+{
+  "id": "T-126",
+  "definition": "tasks/T-126-scenario-a.md",
+  "title": "Scenario A: fully manual RPG play",
+  "dependencies": [
+    "T-125A",
+    "T-062",
+    "T-115",
+    "T-117",
+    "T-044A",
+    "T-044C"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

@@ -1,35 +1,33 @@
-# T-075 — Routine calls and acyclic call-graph validation
+# T-075 — Routine calls, result routes, and acyclic call validation
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
 - **Depends on:** T-073, T-071, T-072A
-- **Architecture contracts:** RM-ARC-009
-- **Requirements:** PA-WEAVE-012, PA-EXEC-027, PA-EXEC-028, PA-VALID-002
+- **Architecture contracts:** RM-ARC-009, RM-ARC-021
+- **Requirements:** PA-WEAVE-011, PA-WEAVE-012, PA-EXEC-015, PA-EXEC-027, PA-EXEC-028, PA-VALID-002
 
 ## Goal
-Allow Routines to call other Routines while rejecting every direct and indirect recursive chain before activation or save.
+Allow nested reusable Routines with result routing while rejecting every recursive call graph.
 
 ## Scope
-- Implement call resolution from a Focus, Reflex, or Routine to a target Routine, resolved by stable
-  `WeaveId` from T-072A rather than by display name.
-- Build the call graph across all referenced Weaves and detect cycles of any length.
-- Reject direct self-calls and indirect cycles, naming the specific chain in the error.
-- Detect a missing referenced Routine or Focus as its own distinct error.
-- Provide no general loop Rune; repetition comes from route looping and normal reevaluation.
+- Resolve Focus/Reflex/Routine calls to target Routines by stable ID.
+- Support a normal nested call returning to the active Call Routine node's result outputs.
+- Build the saved call graph and reject direct or indirect cycles of any length.
+- Report missing targets separately from recursion.
+- Preserve display-name independence.
+- Provide no general loop Rune.
 
 ## Out of scope
-- Result branching (T-083) and runaway protection (T-088).
+- Runtime continuation and interruption (T-083/T-085).
+- Runaway evaluation protection (T-088).
 
 ## Acceptance criteria
-- [ ] A Routine may call another Routine when the graph stays acyclic.
-- [ ] A direct self-call is rejected with a specific reason.
-- [ ] An indirect cycle of three or more Weaves is rejected and the chain is named.
-- [ ] A missing referenced Weave is a distinct, clearly reported error naming the unresolved ID.
-- [ ] Renaming a called Routine does not affect call-graph validity.
-- [ ] Two Routines sharing a display name do not confuse call resolution.
+- [ ] Legal acyclic nested calls resolve and expose result branches.
+- [ ] Direct and indirect recursion are rejected with the full cycle named.
+- [ ] Missing references have a distinct error.
+- [ ] Rename and duplicate display names do not affect resolution.
 
 ## Verification
-- Tests: legal nested calls, direct recursion rejection, indirect three-Weave cycle rejection with chain
-  naming, missing-reference error naming the ID, rename safety, and duplicate-display-name resolution.
+- Tests: nested A->B->C return/result shape, direct recursion, three-Weave cycle, missing ID, rename safety, and duplicate names.
 
 ## Invariants to preserve
-- Validate the Routine call graph for direct and indirect recursion before activating or saving an executable configuration.
+- Repetition is explicit; arbitrary recursive calls are prohibited.

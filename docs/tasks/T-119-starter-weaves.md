@@ -2,29 +2,36 @@
 
 - **Phase:** 11 — Representative content
 - **Depends on:** T-118, T-102, T-086
+- **Architecture contracts:** RM-ARC-021, RM-ARC-022
 - **Requirements:** PA-SET-004, PA-WEAVE-005, PA-WEAVE-013, PA-UX-001
 
 ## Goal
-Ship editable starter Weaves and Rune Sets so the player learns by modifying working behavior.
+Ship editable starter configurations that demonstrate manual-assisted and full automation without privileged code.
 
 ## Scope
-- Author the Focus: Mining Route, running North, East, South, West and repeating, with a defined route start.
-- Author the Reflexes: Hostile Detected at high priority calling Standard Combat; Iron Detected below it calling Mine Target; Low Health with a configurable threshold and a resource check.
-- Author the Routines: Mine Target (select nearest known available Iron Node, navigate into range, mine, return) and Standard Combat (the five-rule tactical priority list).
-- Author at least two Rune Sets: one with no Movement Focus and Reflexes enabled, and one full automation set.
-- Make every starter fully editable and deletable, with none of them privileged in code.
+- Author Mining Route Focus: route start plus North, East, South, West, repeat.
+- Author Reflexes:
+  - Hostile Detected at high priority -> Engage Nearest Known Hostile through the shared Engage Action Rune;
+  - Combat Started/on Character Turn -> call Standard Combat Routine;
+  - Iron Detected -> call Mine Target;
+  - Low Health -> configured recovery action with resource condition.
+- Author Mine Target Routine: select nearest known available Iron Node, navigate softly into range, Mine, Return.
+- Author Standard Combat Routine using the representative tactical priority rules and End Turn fallback.
+- Author at least two Rune Sets: no Movement Focus with Reflexes, and full automation.
+- Make starters editable/deletable like player-authored content and ensure edits apply through T-091A.
 
 ## Out of scope
-- Balance of thresholds, which are provisional.
+- Final threshold/balance values.
 
 ## Acceptance criteria
-- [ ] Every listed starter Weave exists and runs correctly.
-- [ ] Both Rune Sets exist and are selectable.
-- [ ] Starters are editable and deletable like any player-created Weave.
-- [ ] No starter is referenced by a hard-coded identifier in gameplay logic.
+- [ ] Hostile detection selects Engage and combat starts through the normal action path.
+- [ ] Standard Combat executes only after an encounter/turn exists.
+- [ ] Mining and combat Routines return correctly and the Focus reevaluates.
+- [ ] Both Rune Sets are selectable and demonstrate assisted/full automation.
+- [ ] Starters are editable/deletable when lifecycle rules permit, with no hard-coded IDs in gameplay logic.
 
 ## Verification
-- Run the client with each Rune Set and confirm the documented behavior; edit a starter and confirm the change takes effect.
+- Client runs with both sets, including hostile+Iron Tile, live exploration edit, and deletion/reference behavior.
 
 ## Invariants to preserve
-- These examples prove behavior; they do not establish the final Rune list or balance.
+- Starter examples are content, not special runtime branches.

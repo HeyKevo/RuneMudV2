@@ -5,22 +5,21 @@
 - **Requirements:** PA-WEAVE-007, PA-WEAVE-008, PA-WEAVE-009, PA-EXEC-005
 
 ## Goal
-Give Reflexes explicit deterministic priority so the highest-priority eligible Reflex always acts first.
+Define the reusable Reflex-priority component later embedded in a Rune Set, so the highest-priority eligible Reflex always acts first.
 
 ## Scope
-- Store an explicit priority per enabled Reflex within a Rune Set.
+- Define a serializable `ReflexPriorityList`, or equivalent, containing enabled Reflex `WeaveId` values and explicit deterministic order. T-076 embeds this component in the Rune Set model.
 - Evaluate eligible Reflexes in priority order at every normal decision point, before the current Focus continues.
 - Enforce that only one action-producing Reflex controls the Character at a time.
-- Keep priority stable and reorderable, and preserve it through a model serialization round trip. Real
-  save-and-load proof is owned by T-122; do not build a temporary persistence system here.
+- Keep priority stable and reorderable, and preserve this standalone component through a model serialization round trip. Real Rune Set integration is T-076 and file save/load is T-122; do not build either here.
 
 ## Out of scope
 - Interruption of running work (T-085).
-- Actual persistence (T-120 to T-122).
+- Rune Set ownership/integration (T-076) and actual persistence (T-120 to T-122).
 - The priority list UI (T-093, T-093A).
 
 ## Acceptance criteria
-- [ ] Reflex priority is explicit, deterministic, and reorderable.
+- [ ] The standalone priority component is explicit, deterministic, reorderable, and exposes a clean embedding interface.
 - [ ] With two eligible Reflexes, the higher-priority one acts.
 - [ ] Only one action-producing Reflex controls the Character at a time.
 - [ ] Reflexes are evaluated before the Focus continues.

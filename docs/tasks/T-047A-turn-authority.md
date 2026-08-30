@@ -6,40 +6,35 @@
 - **Requirements:** PA-COMBAT-009, PA-COMBAT-012, PA-COMBAT-017, PA-COMBAT-023, PA-COMBAT-026
 
 ## Goal
-Make the encounter the sole authority over who may act. Every ordinary combat action must prove it belongs
-to the current actor, whatever submitted it.
+Make the encounter the sole authority over ordinary turns and Reaction opportunities.
 
 ## Scope
-- Make the encounter own exactly one authoritative current actor at a time.
-- Issue a turn-authority token, or equivalent proof, validating that the encounter is active, the
-  requesting Entity is the current actor, the action is legal in the current phase, and required Action
-  Points and Movement Allowance remain.
-- Require every ordinary combat action to validate that authority before the action pipeline commits.
-- Issue reaction-opportunity tokens as the single pre-alpha exception, each carrying its trigger, eligible
-  reactor, legal targets, and expiration rule.
-- Reject an out-of-turn ordinary action identically for manual input, non-player AI, and Rune automation,
-  with a distinct authority-rejection reason.
-- Establish that no-progress protection may end an automated or non-player turn but never force-ends a
-  manually controlled human turn (RM-ARC-019).
-- Trace every authority grant, validation, rejection, and token expiry.
+- Own exactly one current actor at a time.
+- Issue turn authority proving encounter, actor, phase, AP, and Movement Allowance legality.
+- Require every ordinary combat action to validate authority before Commit.
+- Issue Reaction opportunity authority as the sole exception.
+- Reject directly submitted out-of-turn ordinary `ActionRequest` objects from manual, AI, and automation sources identically with `Unavailable: Not Your Turn`.
+- Expose the turn-start boundary consumed by T-047B. The player command layer may hold a deferred intent, but Turn Authority never queues or executes it early.
+- Keep Stop Automation available during every turn.
+- Apply no-progress protection only to automated/non-player turns, never human turns or manual Reaction decisions.
+- Trace grants, validation, rejection, and expiry.
 
 ## Out of scope
-- Reaction content and opportunity raising (T-059).
-- Reaction ownership policy (T-089A) and the manual prompt (T-061B).
-- Turn resources themselves (T-049).
+- Reaction content/opportunity raising (T-059).
+- Deferred player command intent (T-047B).
+- Reaction routing policy (T-059A/T-089A).
+- Turn resource amounts (T-049).
 
 ## Acceptance criteria
-- [ ] Only the current actor can perform an ordinary combat action.
-- [ ] A directly constructed action request from a non-current actor is rejected with an authority reason.
-- [ ] Manual, AI, and automation callers are rejected by the same check, with no privileged path.
-- [ ] A Reaction validates a live opportunity token and is refused once the token expires.
-- [ ] Stop Automation remains available during another combatant's turn.
-- [ ] No-progress protection cannot end a manually controlled human turn.
+- [ ] Only the current actor may execute an ordinary combat action.
+- [ ] Directly constructed out-of-turn requests from all caller types return the same authority reason.
+- [ ] A directly submitted out-of-turn manual ActionRequest is rejected; no authority-layer queue exists.
+- [ ] Reactions require a live opportunity token and fail after expiry.
+- [ ] Stop Automation is available off-turn.
+- [ ] Human turns and manual Reaction decisions never auto-expire through no-progress protection.
 
 ## Verification
-- Tests: current-actor enforcement, out-of-turn rejection for all three caller kinds, expired reaction token
-  refusal, Stop Automation availability off-turn, and a human turn surviving an idle no-progress window.
+- Tests: direct ActionRequest authority enforcement for all sources, turn-start boundary publication, expired Reaction rejection, Stop availability, and human idle survival.
 
 ## Invariants to preserve
-- Manual input, enemy AI, and Rune automation submit actions through the same authority checks.
-- Initiative is fixed for the encounter and exists independently of participation.
+- Full manual control remains subject to turn-based legality.

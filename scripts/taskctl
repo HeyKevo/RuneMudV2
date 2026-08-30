@@ -1,0 +1,756 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+TASK_ID_RE = re.compile(r"^(T-\d{3}[A-Z]?)(?:-S\d{2})?$")
+GENERATED_ID_RE = re.compile(r"^(T-\d{3}[A-Z]?)-S(\d{2})$")
+HEADER_RE = re.compile(r"^#\s+(T-\d{3}[A-Z]?(?:-S\d{2})?)\s+[—-]\s+(.+?)\s*$")
+DEP_RE = re.compile(r"^-\s*\*\*Depends on:\*\*\s*(.+?)\s*$", re.I)
+TASK_TOKEN_RE = re.compile(r"T-\d{3}[A-Z]?(?:-S\d{2})?")
+VALID_STATUSES = {"pending", "in_progress", "blocked", "completed", "cancelled"}
+
+
+def now() -> str:
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def repo_root() -> Path:
+    env = os.environ.get("CLAUDE_PROJECT_DIR")
+    if env:
+        p = Path(env).resolve()
+        if (p / "tasks").exists() or (p / ".git").exists():
+            return p
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return Path(result.stdout.strip()).resolve()
+    except Exception:
+        return Path.cwd().resolve()
+
+
+ROOT = repo_root()
+TASKS_DIR = ROOT / "tasks"
+GENERATED_DIR = TASKS_DIR / "generated"
+STATE_DIR = ROOT / ".task" / "state"
+SESSIONS_DIR = ROOT / ".task" / "sessions"
+LOCAL_LOCK = ROOT / ".task" / ".taskctl.lock"
+
+
+def git_common_dir() -> Path | None:
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--git-common-dir"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        path = Path(result.stdout.strip())
+        if not path.is_absolute():
+            path = (ROOT / path).resolve()
+        return path
+    except Exception:
+        return None
+
+
+def claims_dir() -> Path:
+    common = git_common_dir()
+    if common:
+        return common / "rune-task-tracker" / "claims"
+    return ROOT / ".task" / "claims"
+
+
+def ensure_dirs() -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
+    GENERATED_DIR.mkdir(parents=True, exist_ok=True)
+    LOCAL_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    claims_dir().mkdir(parents=True, exist_ok=True)
+
+
+class TrackerLock:
+    def __enter__(self):
+        ensure_dirs()
+        self.f = LOCAL_LOCK.open("a+", encoding="utf-8")
+        fcntl.flock(self.f.fileno(), fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        fcntl.flock(self.f.fileno(), fcntl.LOCK_UN)
+        self.f.close()
+
+
+def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, indent=2, sort_keys=False) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def all_task_files() -> list[Path]:
+    if not TASKS_DIR.exists():
+        return []
+    files = list(TASKS_DIR.glob("T-*.md")) + list(GENERATED_DIR.glob("T-*.md"))
+    return sorted(files)
+
+
+def parse_task(path: Path) -> dict[str, Any]:
+    text = path.read_text(encoding="utf-8")
+    task_id = None
+    title = None
+    deps: list[str] = []
+    for line in text.splitlines():
+        if task_id is None:
+            m = HEADER_RE.match(line)
+            if m:
+                task_id, title = m.group(1), m.group(2).strip()
+                continue
+        m = DEP_RE.match(line)
+        if m:
+            value = m.group(1).strip()
+            if value.lower() not in {"none", "n/a", "na", "-"}:
+                deps = TASK_TOKEN_RE.findall(value)
+            break
+    if not task_id:
+        prefix = path.name.split("-")
+        candidate = "-".join(prefix[:2]) if len(prefix) >= 2 else path.stem
+        m = re.match(r"^(T-\d{3}[A-Z]?(?:-S\d{2})?)", path.name)
+        if m:
+            task_id = m.group(1)
+        else:
+            raise ValueError(f"Cannot determine task ID from {path}")
+    if not title:
+        title = path.stem[len(task_id):].lstrip("- ").replace("-", " ").strip() or task_id
+    parent = None
+    gm = GENERATED_ID_RE.match(task_id)
+    if gm:
+        parent = gm.group(1)
+    return {
+        "id": task_id,
+        "title": title,
+        "definition": str(path.relative_to(ROOT)),
+        "dependencies": deps,
+        "parent": parent,
+    }
+
+
+def task_index() -> dict[str, dict[str, Any]]:
+    result: dict[str, dict[str, Any]] = {}
+    for path in all_task_files():
+        info = parse_task(path)
+        if info["id"] in result:
+            raise ValueError(f"Duplicate task ID {info['id']}: {result[info['id']]['definition']} and {info['definition']}")
+        result[info["id"]] = info
+    return result
+
+
+def state_path(task_id: str) -> Path:
+    return STATE_DIR / f"{task_id}.json"
+
+
+def load_state(task_id: str) -> dict[str, Any]:
+    path = state_path(task_id)
+    if not path.exists():
+        raise SystemExit(f"ERROR: no state for {task_id}. Run ./scripts/taskctl init")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as e:
+        raise SystemExit(f"ERROR: invalid state file {path}: {e}")
+    return data
+
+
+def save_state(state: dict[str, Any]) -> None:
+    atomic_write_json(state_path(state["id"]), state)
+
+
+def new_state(info: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": info["id"],
+        "definition": info["definition"],
+        "title": info["title"],
+        "dependencies": info.get("dependencies", []),
+        "status": "pending",
+        "parent": info.get("parent"),
+        "spawned_tasks": [],
+        "blocked_by": [],
+        "blocked_reason": None,
+        "owner_session": None,
+        "started_at": None,
+        "blocked_at": None,
+        "completed_at": None,
+        "cancelled_at": None,
+        "summary": None,
+        "verification": [],
+        "updated_at": now(),
+    }
+
+
+def session_id() -> str:
+    sid = os.environ.get("RUNE_TASK_SESSION_ID", "").strip()
+    if sid:
+        return sid
+    return f"manual-{os.getuid()}-{os.getpid()}"
+
+
+def session_file(sid: str | None = None) -> Path:
+    return SESSIONS_DIR / f"{sid or session_id()}.json"
+
+
+def claim_path(task_id: str) -> Path:
+    return claims_dir() / f"{task_id}.json"
+
+
+def read_claim(task_id: str) -> dict[str, Any] | None:
+    path = claim_path(task_id)
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {"task": task_id, "session": "unknown", "invalid": True}
+
+
+def acquire_claim(task_id: str, sid: str) -> None:
+    path = claim_path(task_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps({"task": task_id, "session": sid, "worktree": str(ROOT), "claimed_at": now()}, indent=2) + "\n"
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    except FileExistsError:
+        existing = read_claim(task_id) or {}
+        raise SystemExit(
+            f"ERROR: {task_id} is already claimed by session {existing.get('session', 'unknown')} "
+            f"from {existing.get('worktree', 'unknown')}"
+        )
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(payload)
+
+
+def release_claim(task_id: str, sid: str, force: bool = False) -> None:
+    path = claim_path(task_id)
+    if not path.exists():
+        return
+    existing = read_claim(task_id) or {}
+    owner = existing.get("session")
+    if not force and owner not in {None, sid}:
+        raise SystemExit(f"ERROR: claim for {task_id} belongs to session {owner}; refusing to release it")
+    path.unlink(missing_ok=True)
+
+
+def clear_session_pointer(task_id: str | None = None, sid: str | None = None) -> None:
+    path = session_file(sid)
+    if not path.exists():
+        return
+    if task_id:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if data.get("task") != task_id:
+                return
+        except Exception:
+            pass
+    path.unlink(missing_ok=True)
+
+
+def require_task(task_id: str, index: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+    index = index or task_index()
+    if task_id not in index:
+        raise SystemExit(f"ERROR: unknown task {task_id}")
+    return index[task_id]
+
+
+def format_state(s: dict[str, Any]) -> str:
+    lines = [
+        f"{s['id']} — {s.get('title', '')}",
+        f"Status: {s.get('status')}",
+        f"Definition: {s.get('definition')}",
+    ]
+    if s.get("dependencies"):
+        lines.append("Dependencies: " + ", ".join(s["dependencies"]))
+    if s.get("parent"):
+        lines.append(f"Parent: {s['parent']}")
+    if s.get("owner_session"):
+        lines.append(f"Owner session: {s['owner_session']}")
+    if s.get("blocked_reason"):
+        lines.append(f"Blocked: {s['blocked_reason']}")
+    if s.get("blocked_by"):
+        lines.append("Blocked by: " + ", ".join(s["blocked_by"]))
+    if s.get("spawned_tasks"):
+        lines.append("Spawned: " + ", ".join(s["spawned_tasks"]))
+    if s.get("summary"):
+        lines.append(f"Summary: {s['summary']}")
+    if s.get("verification"):
+        lines.append("Verification:")
+        lines.extend(f"  - {v}" for v in s["verification"])
+    for label, key in [("Started", "started_at"), ("Blocked at", "blocked_at"), ("Completed", "completed_at")]:
+        if s.get(key):
+            lines.append(f"{label}: {s[key]}")
+    return "\n".join(lines)
+
+
+def cmd_init(_: argparse.Namespace) -> int:
+    ensure_dirs()
+    index = task_index()
+    created = 0
+    updated = 0
+    with TrackerLock():
+        for task_id, info in index.items():
+            path = state_path(task_id)
+            if not path.exists():
+                save_state(new_state(info))
+                created += 1
+                continue
+            state = load_state(task_id)
+            changed = False
+            for key in ("definition", "title", "dependencies", "parent"):
+                if state.get(key) != info.get(key):
+                    state[key] = info.get(key)
+                    changed = True
+            for key, default in (
+                ("spawned_tasks", []),
+                ("blocked_by", []),
+                ("verification", []),
+                ("blocked_reason", None),
+                ("owner_session", None),
+                ("summary", None),
+            ):
+                if key not in state:
+                    state[key] = default
+                    changed = True
+            if changed:
+                state["updated_at"] = now()
+                save_state(state)
+                updated += 1
+    print(f"Initialized task state: {created} created, {updated} synchronized, {len(index)} task definitions total.")
+    return 0
+
+
+def cmd_show(args: argparse.Namespace) -> int:
+    require_task(args.id)
+    print(format_state(load_state(args.id)))
+    return 0
+
+
+def deps_incomplete(state: dict[str, Any]) -> list[tuple[str, str]]:
+    result = []
+    for dep in state.get("dependencies", []):
+        try:
+            ds = load_state(dep)
+            status = ds.get("status")
+        except SystemExit:
+            status = "missing"
+        if status != "completed":
+            result.append((dep, status))
+    return result
+
+
+def cmd_start(args: argparse.Namespace) -> int:
+    require_task(args.id)
+    sid = session_id()
+    with TrackerLock():
+        state = load_state(args.id)
+        if state["status"] == "completed":
+            raise SystemExit(f"ERROR: {args.id} is already completed")
+        if state["status"] == "cancelled":
+            raise SystemExit(f"ERROR: {args.id} is cancelled")
+        if state["status"] == "blocked":
+            raise SystemExit(f"ERROR: {args.id} is blocked: {state.get('blocked_reason') or 'reason not recorded'}")
+        if state["status"] == "in_progress":
+            raise SystemExit(f"ERROR: {args.id} is already in_progress by {state.get('owner_session') or 'unknown'}")
+        missing = deps_incomplete(state)
+        if missing:
+            detail = ", ".join(f"{i}={s}" for i, s in missing)
+            raise SystemExit(f"ERROR: dependencies not completed: {detail}")
+        current = session_file(sid)
+        if current.exists():
+            try:
+                active = json.loads(current.read_text(encoding="utf-8")).get("task")
+            except Exception:
+                active = "unknown"
+            raise SystemExit(f"ERROR: session {sid} already has active task {active}")
+        acquire_claim(args.id, sid)
+        try:
+            state["status"] = "in_progress"
+            state["owner_session"] = sid
+            state["started_at"] = state.get("started_at") or now()
+            state["blocked_reason"] = None
+            state["blocked_at"] = None
+            state["updated_at"] = now()
+            save_state(state)
+            atomic_write_json(current, {"session": sid, "task": args.id, "started_at": now(), "worktree": str(ROOT)})
+        except Exception:
+            release_claim(args.id, sid, force=True)
+            raise
+    print(f"Started {args.id}: {state.get('title')}")
+    if sid.startswith("manual-"):
+        print("WARNING: RUNE_TASK_SESSION_ID is not set; Claude Stop-hook enforcement will not be session-bound.", file=sys.stderr)
+    return 0
+
+
+def verify_owner(state: dict[str, Any], sid: str) -> None:
+    owner = state.get("owner_session")
+    if owner and owner != sid:
+        raise SystemExit(f"ERROR: {state['id']} is owned by session {owner}; current session is {sid}")
+
+
+def cmd_block(args: argparse.Namespace) -> int:
+    sid = session_id()
+    with TrackerLock():
+        state = load_state(args.id)
+        if state["status"] != "in_progress":
+            raise SystemExit(f"ERROR: {args.id} is {state['status']}, not in_progress")
+        verify_owner(state, sid)
+        state["status"] = "blocked"
+        state["blocked_reason"] = args.reason.strip()
+        state["blocked_at"] = now()
+        state["owner_session"] = None
+        state["updated_at"] = now()
+        save_state(state)
+        release_claim(args.id, sid)
+        clear_session_pointer(args.id, sid)
+    print(f"Blocked {args.id}: {args.reason}")
+    return 0
+
+
+def cmd_unblock(args: argparse.Namespace) -> int:
+    with TrackerLock():
+        state = load_state(args.id)
+        if state["status"] != "blocked":
+            raise SystemExit(f"ERROR: {args.id} is {state['status']}, not blocked")
+        unresolved = []
+        for dep in state.get("blocked_by", []):
+            try:
+                st = load_state(dep).get("status")
+            except SystemExit:
+                st = "missing"
+            if st != "completed":
+                unresolved.append((dep, st))
+        if unresolved and not args.force:
+            detail = ", ".join(f"{i}={s}" for i, s in unresolved)
+            raise SystemExit(f"ERROR: blocking subtasks are not completed: {detail}")
+        state["status"] = "pending"
+        state["blocked_reason"] = None
+        state["blocked_at"] = None
+        if args.force:
+            state["blocked_by"] = []
+        state["updated_at"] = now()
+        save_state(state)
+    print(f"Unblocked {args.id}; status is pending.")
+    return 0
+
+
+def cmd_complete(args: argparse.Namespace) -> int:
+    sid = session_id()
+    with TrackerLock():
+        state = load_state(args.id)
+        if state["status"] != "in_progress":
+            raise SystemExit(f"ERROR: {args.id} is {state['status']}, not in_progress")
+        verify_owner(state, sid)
+        unresolved = []
+        for sub in state.get("blocked_by", []):
+            try:
+                st = load_state(sub).get("status")
+            except SystemExit:
+                st = "missing"
+            if st != "completed":
+                unresolved.append((sub, st))
+        if unresolved:
+            detail = ", ".join(f"{i}={s}" for i, s in unresolved)
+            raise SystemExit(f"ERROR: blocking subtasks unresolved: {detail}")
+        summary = args.summary.strip()
+        if not summary:
+            raise SystemExit("ERROR: --summary is required")
+        verification = [v.strip() for v in (args.verify or []) if v.strip()]
+        if not verification and not args.allow_no_verify:
+            raise SystemExit("ERROR: provide at least one --verify entry, or use --allow-no-verify only when the task explicitly requires no executable verification")
+        state["status"] = "completed"
+        state["summary"] = summary
+        state["verification"] = verification
+        state["completed_at"] = now()
+        state["owner_session"] = None
+        state["blocked_reason"] = None
+        state["updated_at"] = now()
+        save_state(state)
+        release_claim(args.id, sid)
+        clear_session_pointer(args.id, sid)
+    print(f"Completed {args.id}: {summary}")
+    return 0
+
+
+def next_subtask_id(parent: str, index: dict[str, dict[str, Any]]) -> str:
+    used = []
+    pattern = re.compile(rf"^{re.escape(parent)}-S(\d{{2}})$")
+    for tid in index:
+        m = pattern.match(tid)
+        if m:
+            used.append(int(m.group(1)))
+    n = 1
+    while n in used:
+        n += 1
+    if n > 99:
+        raise SystemExit(f"ERROR: {parent} already has 99 generated subtasks")
+    return f"{parent}-S{n:02d}"
+
+
+def slugify(title: str) -> str:
+    s = re.sub(r"[^A-Za-z0-9]+", "-", title).strip("-").lower()
+    return s[:64] or "subtask"
+
+
+def cmd_add_subtask(args: argparse.Namespace) -> int:
+    sid = session_id()
+    index = task_index()
+    require_task(args.parent, index)
+    with TrackerLock():
+        parent_state = load_state(args.parent)
+        if parent_state["status"] != "in_progress":
+            raise SystemExit(f"ERROR: parent {args.parent} must be in_progress to spawn work; current status {parent_state['status']}")
+        verify_owner(parent_state, sid)
+        sub_id = next_subtask_id(args.parent, index)
+        title = args.title.strip()
+        description = args.description.strip() if args.description else "Discovered while implementing the parent task."
+        filename = GENERATED_DIR / f"{sub_id}-{slugify(title)}.md"
+        content = f"""# {sub_id} — {title}\n\n- **Phase:** Generated subtask\n- **Parent:** {args.parent}\n- **Depends on:** none\n\n## Goal\n{description}\n\n## Scope\n- Implement only the discovered work described above.\n- Preserve the parent task's cited product and architecture contracts where applicable.\n\n## Out of scope\n- Unrelated cleanup or expansion beyond what is required to resolve this discovered work.\n\n## Acceptance criteria\n- [ ] The discovered issue is resolved through the real implementation path.\n- [ ] Relevant regression/verification evidence is recorded.\n\n## Verification\n- Run the smallest meaningful tests/build/runtime checks for this discovered work.\n\n## Invariants to preserve\n- Do not weaken parent acceptance criteria or product/architecture contracts.\n"""
+        filename.write_text(content, encoding="utf-8")
+        info = parse_task(filename)
+        sub_state = new_state(info)
+        sub_state["parent"] = args.parent
+        save_state(sub_state)
+        parent_state.setdefault("spawned_tasks", []).append(sub_id)
+        parent_state["spawned_tasks"] = sorted(set(parent_state["spawned_tasks"]))
+        if args.blocking:
+            parent_state.setdefault("blocked_by", []).append(sub_id)
+            parent_state["blocked_by"] = sorted(set(parent_state["blocked_by"]))
+            parent_state["status"] = "blocked"
+            parent_state["blocked_reason"] = f"Blocked by generated subtask {sub_id}: {title}"
+            parent_state["blocked_at"] = now()
+            parent_state["owner_session"] = None
+            release_claim(args.parent, sid)
+            clear_session_pointer(args.parent, sid)
+        parent_state["updated_at"] = now()
+        save_state(parent_state)
+    print(f"Created {sub_id}: {title}")
+    print(f"Definition: {filename.relative_to(ROOT)}")
+    if args.blocking:
+        print(f"Parent {args.parent} is now blocked by {sub_id}.")
+    return 0
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    statuses = {args.status} if args.status != "all" else VALID_STATUSES
+    states = []
+    for path in sorted(STATE_DIR.glob("T-*.json")):
+        try:
+            s = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if s.get("status") in statuses:
+            states.append(s)
+    if not states:
+        print("No matching tasks.")
+        return 0
+    for s in sorted(states, key=lambda x: x["id"]):
+        extra = f" — {s.get('blocked_reason')}" if s.get("status") == "blocked" and s.get("blocked_reason") else ""
+        print(f"{s['id']:<11} {s.get('status',''):<12} {s.get('title','')}{extra}")
+    return 0
+
+
+def is_ready(s: dict[str, Any]) -> bool:
+    if s.get("status") != "pending":
+        return False
+    if s.get("blocked_by"):
+        for b in s["blocked_by"]:
+            try:
+                if load_state(b).get("status") != "completed":
+                    return False
+            except SystemExit:
+                return False
+    return not deps_incomplete(s)
+
+
+def cmd_ready(_: argparse.Namespace) -> int:
+    ready = []
+    for path in sorted(STATE_DIR.glob("T-*.json")):
+        try:
+            s = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if is_ready(s):
+            ready.append(s)
+    if not ready:
+        print("No ready tasks.")
+        return 0
+    for s in sorted(ready, key=lambda x: x["id"]):
+        print(f"{s['id']:<11} {s.get('title','')}")
+    return 0
+
+
+def cmd_current(_: argparse.Namespace) -> int:
+    path = session_file()
+    if not path.exists():
+        print("No task is assigned to this session.")
+        return 0
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        task_id = data.get("task")
+    except Exception:
+        raise SystemExit(f"ERROR: unreadable session file {path}")
+    if not task_id:
+        print("No task is assigned to this session.")
+        return 0
+    print(format_state(load_state(task_id)))
+    return 0
+
+
+def cmd_validate(_: argparse.Namespace) -> int:
+    errors: list[str] = []
+    warnings: list[str] = []
+    try:
+        index = task_index()
+    except Exception as e:
+        raise SystemExit(f"ERROR: task index failed: {e}")
+    for tid, info in index.items():
+        path = state_path(tid)
+        if not path.exists():
+            errors.append(f"missing state: {tid}")
+            continue
+        try:
+            s = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as e:
+            errors.append(f"invalid JSON {tid}: {e}")
+            continue
+        if s.get("status") not in VALID_STATUSES:
+            errors.append(f"invalid status {tid}: {s.get('status')}")
+        if s.get("definition") != info.get("definition"):
+            warnings.append(f"definition path drift {tid}: state={s.get('definition')} task={info.get('definition')}")
+        for dep in info.get("dependencies", []):
+            if dep not in index:
+                errors.append(f"{tid} depends on missing task {dep}")
+        for sub in s.get("spawned_tasks", []):
+            if sub not in index:
+                errors.append(f"{tid} references missing spawned task {sub}")
+        if s.get("status") == "in_progress":
+            claim = read_claim(tid)
+            if not claim:
+                warnings.append(f"{tid} is in_progress without a claim file")
+            elif claim.get("session") != s.get("owner_session"):
+                errors.append(f"{tid} claim/session mismatch")
+    for path in STATE_DIR.glob("T-*.json"):
+        tid = path.stem
+        if tid not in index:
+            warnings.append(f"orphan state with no task definition: {tid}")
+    if warnings:
+        print("Warnings:")
+        for w in warnings:
+            print(f"  - {w}")
+    if errors:
+        print("Errors:", file=sys.stderr)
+        for e in errors:
+            print(f"  - {e}", file=sys.stderr)
+        return 1
+    print(f"Task tracker valid: {len(index)} task definitions, {len(list(STATE_DIR.glob('T-*.json')))} state files, 0 errors.")
+    return 0
+
+
+def cmd_recover(args: argparse.Namespace) -> int:
+    with TrackerLock():
+        state = load_state(args.id)
+        if state.get("status") != "in_progress" and not args.force:
+            raise SystemExit(f"ERROR: recover is for orphaned in_progress tasks; {args.id} is {state.get('status')}")
+        old_owner = state.get("owner_session")
+        release_claim(args.id, old_owner or session_id(), force=True)
+        if old_owner:
+            clear_session_pointer(args.id, old_owner)
+        state["status"] = "blocked"
+        state["blocked_reason"] = args.reason.strip()
+        state["blocked_at"] = now()
+        state["owner_session"] = None
+        state["updated_at"] = now()
+        save_state(state)
+    print(f"Recovered {args.id} to blocked state: {args.reason}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="Rune MUD per-task state tracker")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    sp = sub.add_parser("init", help="create/synchronize state files from tasks/")
+    sp.set_defaults(func=cmd_init)
+
+    sp = sub.add_parser("show", help="show one task state")
+    sp.add_argument("id")
+    sp.set_defaults(func=cmd_show)
+
+    sp = sub.add_parser("start", help="claim and start a pending task")
+    sp.add_argument("id")
+    sp.set_defaults(func=cmd_start)
+
+    sp = sub.add_parser("block", help="mark the current task blocked and release its claim")
+    sp.add_argument("id")
+    sp.add_argument("--reason", required=True)
+    sp.set_defaults(func=cmd_block)
+
+    sp = sub.add_parser("unblock", help="return a blocked task to pending")
+    sp.add_argument("id")
+    sp.add_argument("--force", action="store_true", help="administrative override: clear unresolved blocked_by entries")
+    sp.set_defaults(func=cmd_unblock)
+
+    sp = sub.add_parser("complete", help="mark the current task completed")
+    sp.add_argument("id")
+    sp.add_argument("--summary", required=True)
+    sp.add_argument("--verify", action="append", default=[])
+    sp.add_argument("--allow-no-verify", action="store_true", help="only when the task explicitly has no executable verification")
+    sp.set_defaults(func=cmd_complete)
+
+    sp = sub.add_parser("add-subtask", help="create a generated subtask under tasks/generated/")
+    sp.add_argument("parent")
+    sp.add_argument("--title", required=True)
+    sp.add_argument("--description", default="")
+    sp.add_argument("--blocking", action="store_true")
+    sp.set_defaults(func=cmd_add_subtask)
+
+    sp = sub.add_parser("list", help="list tasks by state")
+    sp.add_argument("status", choices=sorted(VALID_STATUSES | {"all"}))
+    sp.set_defaults(func=cmd_list)
+
+    sp = sub.add_parser("ready", help="list pending tasks whose dependencies/blockers are satisfied")
+    sp.set_defaults(func=cmd_ready)
+
+    sp = sub.add_parser("current", help="show task bound to the current Claude session")
+    sp.set_defaults(func=cmd_current)
+
+    sp = sub.add_parser("validate", help="validate task definitions, states, dependencies, and claims")
+    sp.set_defaults(func=cmd_validate)
+
+    sp = sub.add_parser("recover", help="administratively recover an orphaned in_progress task to blocked")
+    sp.add_argument("id")
+    sp.add_argument("--reason", required=True)
+    sp.add_argument("--force", action="store_true")
+    sp.set_defaults(func=cmd_recover)
+
+    return p
+
+
+def main() -> int:
+    ensure_dirs()
+    parser = build_parser()
+    args = parser.parse_args()
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

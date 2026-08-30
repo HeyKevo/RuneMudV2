@@ -1,113 +1,90 @@
-# Rune MUD Pre-Alpha — Ordered Task Breakdown
+# Rune MUD Pre-Alpha — Ordered Task Package
 
-This directory decomposes `docs/Rune_MUD_Pre-Alpha_Specification.md` into 167 micro tasks
-intended to be completed **in natural task order**. Each task is a single session-sized unit of work.
+This directory decomposes `docs/Rune_MUD_Pre-Alpha_Specification.md` into **173 ordered implementation tasks**. It includes the second-pass runtime remediation needed to make the action, combat, Rune, Weave, manual-control, generation, and persistence contracts agree.
 
-This package has been revised under `docs/Rune_MUD_Microtask_Remediation_Specification.md`. See
-`REMEDIATION-REPORT.md` for what changed and why, and `ARCHITECTURE-CONTRACTS.md` for the normative
-runtime contracts the revised tasks depend on.
+The automated concept-art workflow is intentionally **not** part of this package.
+
+## Authority and precedence
+
+Use the following precedence when implementing a task:
+
+1. `docs/Rune_MUD_Pre-Alpha_Specification.md` — authoritative product requirements.
+2. `ARCHITECTURE-CONTRACTS.md` — normative pre-alpha technical interaction contracts that reconcile cross-system behavior.
+3. The assigned `T-*.md` task — scoped implementation and verification instructions.
+4. Existing implementation — preserve it unless it conflicts with a higher authority.
+
+Do not alter the product specification to make implementation easier. If a genuine contradiction remains, stop that task and report the exact conflicting requirement/contract references.
 
 ## Task ordering
 
-Execute tasks in natural task order. A suffixed task follows its base task and precedes the next numeric
-task. For example, T-061, T-061A, and T-061B all execute before T-062.
+Execute tasks in **natural task order**. A suffixed task follows its base task and precedes the next number: `T-047`, `T-047A`, `T-047B`, then `T-048`.
 
-All `Depends on` references use the complete suffixed ID where applicable. A task never depends on a later
-task in natural order.
+Every declared dependency points to an earlier task in this ordering. Do not parallelize tasks merely because they are in the same phase; parallelize only when their declared dependencies and shared ownership boundaries make it safe.
 
-## How to use these
+## Per-task workflow
 
-- Work strictly in natural task order unless a task's **Depends on** line shows an earlier task is genuinely
-  unrelated and can be parallelized.
-- Start each task with `/implement-spec-task T-0NN` and read the `PA-*` requirements it cites
-  in the specification before editing anything.
-- Read the `RM-ARC-*` contracts a task cites in its **Architecture contracts** field. Those contracts are
-  normative for the pre-alpha; they are technical contracts, not product decisions, and each remains
-  replaceable.
-- Run `/spec-compliance-review` at the end of each phase, and at minimum after Phases 5, 7, and 13.
-- A task is done when every box in its **Acceptance criteria** is checked and its **Verification**
-  step was actually run, with real results recorded.
+1. Invoke `/implement-spec-task <task-id>`.
+2. Read every cited `PA-*` requirement in the pre-alpha specification.
+3. Read every cited `RM-ARC-*` contract in `ARCHITECTURE-CONTRACTS.md`.
+4. Inspect the existing implementation and tests before editing.
+5. Implement only the assigned scope; preserve each **Out of scope** boundary.
+6. Run every verification named by the task and record real results.
+7. Check each acceptance criterion only when evidence exists.
+8. Run `/spec-compliance-review` at phase boundaries and after Phases 5, 7, 10, 12, and 13 at minimum.
 
-## Task format
+## Completion semantics
 
-Each task carries these fields:
+- A task is complete only when implementation exists, all applicable acceptance criteria have evidence, and the stated verification actually ran.
+- `T-102A` is the sole planned exception for external availability: it may complete with `Unverified - Independent Tester Unavailable` only when the required procedure, reason, owner, and follow-up condition are recorded. It must not be represented as Passed.
+- Test fixtures prove infrastructure only. A production-facing behavior cannot be declared complete solely through fixture content.
+- An integration task may be larger than a normal microtask, but it must still return one coherent, reviewable result and all named evidence.
 
-```markdown
-- **Phase:** 5 — Turn-based combat
-- **Depends on:** T-061A, T-055, T-056, T-059
-- **Architecture contracts:** RM-ARC-002, RM-ARC-003
-- **Requirements:** PA-UI-015, PA-UI-016
-```
+## Core runtime rules that must not drift
 
-The **Architecture contracts** field is optional and present only where a contract applies. Every
-`RM-ARC-*` contract is cited by at least one implementation task and verified by T-138.
+- One shared action pipeline serves manual input, non-player behavior, and Rune automation.
+- Automation evaluates one immutable Known State version per decision cycle.
+- Mutable prerequisites such as no Pickaxe, insufficient Mana, zero charges, or cooldown produce observable typed action results; they are not silently filtered out.
+- Soft failures suppress the attempted rule for the current decision cycle and fall through. Required route failure is a hard Movement Stop.
+- A committed atomic action completes with its real result; a later takeover interrupts the owning Weave activity, not the completed action result.
+- Focus, Reflex, and Routine activations have transient runtime state only. Stopped/interrupted frames are never resumed or persisted.
+- Player commands are always accepted at the command layer. Off-turn ordinary combat input becomes one transient pending intent, then revalidates and executes only when turn authority permits it.
+- Combat configuration is frozen per encounter. Outside combat, active behavior edits apply through a safe automatic restart.
+- Pre-alpha saves are permitted only outside combat and never contain runtime, encounter, snapshot, queue, or pending-command state.
+- Generated Maps are graphs of independent MUD-room-style Tile scenes; no global geometric packing is required.
 
-## Fixtures versus shipping content
+## Fixtures versus representative content
 
-These are different things and must not be confused:
+- **Fixture:** labeled non-shipping data used to exercise infrastructure before representative content exists. `T-058A` is the canonical combat fixture task.
+- **Representative content:** actual pre-alpha content authored against completed systems in Phase 11.
+- No identity-specific gameplay branch may reference either fixture or representative definition IDs.
+- Earlier DTO/model round trips are not final persistence proof; Phase 12 owns real file persistence.
 
-- A **test fixture** exists only to exercise a system. It is labeled as a fixture in the registry, is
-  excludable from shipping content, and is never referenced by a hard-coded gameplay branch. T-058A is the
-  canonical example.
-- **Representative shipping content** is real pre-alpha content that proves an extensible system. It is
-  authored against finished systems in Phase 11.
-
-A task that claims production-facing behavior **may not be marked complete through a fixture**. Where an
-earlier phase needs data before Phase 11, use an explicitly labeled fixture — never quietly create
-production content that Phase 11 later has to replace.
-
-Likewise, no task before Phase 12 may claim final save-and-load verification. Earlier phases prove model
-serialization or in-memory persistence DTO round trips; T-120 through T-124 own real persistence, and T-122
-owns the final automation-configuration save/load proof.
-
-## Ordering rationale
-
-The order is dependency-driven, not feature-driven. Several things are deliberately built early
-because retrofitting them is expensive:
-
-1. **T-005A simulation clock** — before any timed system, so respawn, statuses, and metrics cannot drift
-   apart or become untestable.
-2. **T-007 trace bus** — before any behavior exists, so nothing is ever added without observability.
-3. **T-020A atomic Known State commit** — before any Rune code, so automation can never decide against a
-   half-published perception scan.
-4. **T-021 Known State boundary** — before any Rune code, so automation can never have seen world state.
-5. **T-027 and T-027A shared action model and lifecycle** — before manual input or automation, so parity is
-   structural rather than a property both paths have to remember to maintain.
-6. **T-047A turn authority** — before any combat action, so no caller can act out of turn.
-7. **T-072A stable identity** — before Rune Sets, editing, and persistence, so a rename can never break a
-   reference and a deletion can never dangle.
-
-Presentation (Phase 4) sits before combat because combat is unverifiable without a readable view.
-Content (Phase 11) sits late because it should be authored against finished systems, not drive them.
-
-## Phases
+## Phase summary
 
 | Phase | Tasks | Theme |
-|---|---|---|
+|---:|---|---|
 | 0 | T-001 – T-007 | Project foundation: engine, build, tests, layers, determinism, clock, registry, tracing |
 | 1 | T-008 – T-017 | World and Tile model: identity, geometry, collision, exits, Maps, movement, discovery |
 | 2 | T-018 – T-026 | Entities, perception, Known State, inventory, equipment, Nodes, loot, Skills |
-| 3 | T-027 – T-034 | Shared action layer: the manual/automation parity spine |
+| 3 | T-027 – T-034 | Shared action layer: parity, lifecycle, control claims, movement, gathering, interaction, Engage |
 | 4 | T-035 – T-044C | Presentation baseline: camera, rendering, depth, HUD, overlays, map, character UI |
-| 5 | T-045 – T-062 | Turn-based combat: encounters, authority, initiative, resources, geometry, abilities, reactions, UI |
-| 6 | T-063 – T-071 | Rune content model: definitions, types, ownership, triggers, conditions, selectors, actions, exits |
-| 7 | T-072 – T-092 | Weaves, Rune Sets, and the Automation Runtime |
-| 8 | T-093 – T-104 | Authoring UX: rule builder, graph view, palette, validation, loadouts, overlays |
-| 9 | T-105 – T-107 | Transparency: player explanation, development trace, no silent failure |
-| 10 | T-108 – T-114B | Seals: modules, generation, placement, validation, seeds, influence, entrance, population, creation |
-| 11 | T-115 – T-119 | Representative content: Overworld, enemies, items, limited-use Runes, starter Weaves |
-| 12 | T-120 – T-125A | Persistence, save/load flow, session metrics, and the automation soak |
-| 13 | T-126 – T-138 | Acceptance scenarios A–N and the completion audit |
+| 5 | T-045 – T-062 | Turn-based combat: encounters, authority, deferred manual intent, initiative, resources, abilities, Reactions, UI |
+| 6 | T-063 – T-071 | Rune content model: definitions, identities, ports, ownership, triggers, conditions, selectors, actions, exits |
+| 7 | T-072 – T-092 | Weaves, Rune Sets, runtime, interruption, editing boundaries, manual takeover |
+| 8 | T-093 – T-104 | Authoring UX: Gambit-style rules, graph view, palette, validation, loadouts, overlays |
+| 9 | T-105 – T-107 | Transparency: player explanation, development trace, no-silent-failure checks |
+| 10 | T-108 – T-114B | Seals: modules, graph generation, sockets, validation, identity, influence, population, transactional creation |
+| 11 | T-115 – T-119 | Representative content: Overworld, enemies, Items, limited-use Runes, starter Weaves |
+| 12 | T-120 – T-125A | Persistence, player save/load, metrics, long-running automation soak |
+| 13 | T-126 – T-138 | Acceptance scenarios A-N and independent completion audit |
 
 ## Scope discipline
 
-Every task inherits the standing rules in `CLAUDE.md` and `.claude/rules/`. Two apply constantly:
-
-- Representative pre-alpha content proves extensibility. It never defines a maximum, a closed
-  enum, or a final catalogue.
-- Where the specification defers a product decision, build the smallest replaceable boundary.
-  Do not invent final semantics for death, fleeing, Seal lifecycle, capacity formulas, classes,
-  the Attribute catalogue, or combat formulas.
+- Current catalogues are representative and extensible, never closed maxima.
+- Preserve deferred decisions as replaceable policies or interfaces. Do not finalize classes, full Attribute/Skill catalogues, death penalties, fleeing, Seal lifecycle, final combat formulas, final capacity formulas, or final balance unless the specification explicitly does so.
+- Manual and automated control must use the same legal capabilities and known information.
+- Do not introduce Possession, real-time action combat, mandatory Roam, automation-only Seals, or persistent Rune decision memory.
+- Do not add the automated concept-art workflow to this package.
 
 ## Full ordered list
 
@@ -117,7 +94,7 @@ Every task inherits the standing rules in `CLAUDE.md` and `.claude/rules/`. Two 
 - T-003 Headless domain test harness
 - T-004 Layer boundaries and dependency direction
 - T-005 Deterministic randomness and seed service
-- T-005A Authoritative game clock
+- T-005A Authoritative simulation clock
 - T-006 Content definition registry foundation
 - T-007 Diagnostics and execution trace bus
 
@@ -147,18 +124,20 @@ Every task inherits the standing rules in `CLAUDE.md` and `.claude/rules/`. Two 
 - T-026 Skills and use-based progression
 
 ### Phase 3 — Shared action layer
-- T-027 Action request, validation, and result model
-- T-027A Action execution lifecycle and control claims
+- T-027 Action request, result, and routing model
+- T-027A Action execution lifecycle and outcome semantics
+- T-027B Action control claims and stop coordination
 - T-028 Action registry and capability declaration
-- T-029 Movement actions: navigate and cardinal transition
+- T-029 Movement actions: navigation and cardinal transition
 - T-030 Gather action
 - T-031 Open and Loot actions
 - T-032 Item use and equip actions
+- T-032A Engage action and combat-initiation intent
 - T-033 Manual input routed through the action layer
 - T-034 Action failure reasons and messaging
 
 ### Phase 4 — Presentation baseline
-- T-035 Fixed orthographic camera, follow, and zoom
+- T-035 Fixed orthographic camera, follow, zoom, and small-Tile framing
 - T-036 Layered environment rendering and free prop placement
 - T-037 Y-axis depth sorting
 - T-038 Foreground occlusion handling
@@ -170,13 +149,14 @@ Every task inherits the standing rules in `CLAUDE.md` and `.claude/rules/`. Two 
 - T-044 Tile graph map screen
 - T-044A Inventory and equipment UI
 - T-044B Character and Skill UI
-- T-044C Noncombat target selection and inspection
+- T-044C Noncombat target selection, inspection, and Engage control
 
 ### Phase 5 — Turn-based combat
 - T-045 Encounter model: combat as Tile state
 - T-046 Combat triggers and participant activation
 - T-047 Fixed initiative order and late involvement
 - T-047A Combat turn and Reaction authority
+- T-047B Deferred manual combat command intent
 - T-048 Hidden participants in initiative
 - T-049 Action Points and Movement Allowance
 - T-050 Split movement and in-turn re-evaluation
@@ -186,11 +166,12 @@ Every task inherits the standing rules in `CLAUDE.md` and `.claude/rules/`. Two 
 - T-054 Facing
 - T-055 Line of sight
 - T-056 Target shape model
-- T-057 Ability model and costs
+- T-057 Ability model, costs, and preflight
 - T-057A Generic ability effect model
 - T-058 Representative ability content
 - T-058A Combat test-fixture content
-- T-059 Reactions as first-class combat events
+- T-059 Reactions as first-class combat opportunities
+- T-059A Reaction control default and opportunity routing
 - T-060 Combat conclusion and placeholder defeat
 - T-060A Non-player combat turn driver
 - T-061 Combat UI
@@ -200,6 +181,7 @@ Every task inherits the standing rules in `CLAUDE.md` and `.claude/rules/`. Two 
 
 ### Phase 6 — Rune content model
 - T-063 Rune definition model and categories
+- T-063A Authored-object identity primitives
 - T-064 Typed ports and value model
 - T-065 Rune registry and extensibility
 - T-066 Rune ownership, unlock sources, and charges
@@ -208,32 +190,33 @@ Every task inherits the standing rules in `CLAUDE.md` and `.claude/rules/`. Two 
 - T-068 Condition, operator, and value Runes
 - T-069 Selector Runes over Known State
 - T-070 Action Runes and ability-granted Runes
-- T-071 Flow and exit Runes
+- T-071 Call, flow, and exit Runes
 
 ### Phase 7 — Weaves, Rune Sets, runtime
-- T-072 Canonical Weave representation
-- T-072A Stable identity and reference integrity
+- T-072 Canonical Weave and transient activation representation
+- T-072A Stable identity resolution and reference integrity
 - T-073 Weave roles and entry points
 - T-074 Reflex priority model
-- T-075 Routine calls and acyclic call-graph validation
+- T-075 Routine calls, result routes, and acyclic call validation
 - T-076 Rune Set model
 - T-077 Automation capacity model
 - T-078 Structural validation and warnings
 - T-079 Automation Runtime lifecycle
 - T-080 Exploration evaluation model
 - T-081 Rule evaluation and priority selection
-- T-081A Decision-cycle fallthrough and soft-failure suppression
+- T-081A Decision-cycle fallthrough and soft-result suppression
 - T-082 Target context and target loss
-- T-083 Action result propagation and branching
-- T-084 Weave exits
+- T-083 Action and Routine result branching
+- T-084 Weave exit runtime behavior
 - T-085 Reflex interruption and single action owner
-- T-086 Movement Focus routes and route start return
-- T-087 Movement Stop hard failure
+- T-086 Route-based Movement Focus
+- T-087 Movement Stop hard-failure state
 - T-088 Actionless-loop and runaway protection
 - T-089 Combat automation turn driver
-- T-089A Reaction ownership policy
+- T-089A Rune Set Reaction control integration
 - T-090 Automated Reaction selection
-- T-091 Combat Weave snapshot and safe edit boundary
+- T-091 Combat automation snapshot and post-combat queue
+- T-091A Live configuration edit application
 - T-092 Manual takeover and nonconflicting manual input
 
 ### Phase 8 — Authoring UX
@@ -248,10 +231,10 @@ Every task inherits the standing rules in `CLAUDE.md` and `.claude/rules/`. Two 
 - T-098B Graph and rule synchronization
 - T-099 Typed connection enforcement in the graph editor
 - T-100 Validation presentation in the editor
-- T-101 Non-destructive editing tools
+- T-101 Non-destructive editing and safe live application
 - T-102 Rune Set loadout manager
 - T-102A Gambit accessibility verification
-- T-103 Automation status HUD and stop control
+- T-103 Automation status HUD and master Start/Stop control
 - T-104 Known-state inspection overlay
 
 ### Phase 9 — Transparency and debugging
@@ -261,9 +244,9 @@ Every task inherits the standing rules in `CLAUDE.md` and `.claude/rules/`. Two 
 
 ### Phase 10 — Seals
 - T-108 Tile module content model
-- T-109 Seal generation assembly
-- T-109A Module placement and socket compatibility
-- T-109B Generated Map validation and deterministic topology tests
+- T-109 Seal Tile-graph assembly
+- T-109A Socket binding and Tile entry anchors
+- T-109B Generated Map validation and deterministic graph tests
 - T-110 Seed and reproducible generation identity
 - T-111 Resource influence model
 - T-112 Entrance Tile and return portal
@@ -284,7 +267,7 @@ Every task inherits the standing rules in `CLAUDE.md` and `.claude/rules/`. Two 
 - T-121 Persist character, inventory, equipment, and Skills
 - T-122 Persist Runes, Weaves, and Rune Sets
 - T-123 Persist world discovery and Seal state
-- T-124 Safe load state and combat save boundary
+- T-124 Safe load state and out-of-combat save boundary
 - T-124A Player save/load flow
 - T-125 Session metrics
 - T-125A Long-run automation soak
@@ -293,15 +276,30 @@ Every task inherits the standing rules in `CLAUDE.md` and `.claude/rules/`. Two 
 - T-126 Scenario A: fully manual RPG play
 - T-127 Scenario B: manual movement with automated Reflexes
 - T-128 Scenario C: full automated route
-- T-129 Scenario D: manual takeover and restart
+- T-129 Scenario D: manual takeover and fresh restart
 - T-130 Scenario E: Movement Stop
-- T-131 Scenario F: soft task failure
+- T-131 Scenario F: observable soft task failure
 - T-132 Scenario G: tactical automated combat
 - T-133 Scenario H: hidden combatant initiative
 - T-134 Scenario I: Rune validation
 - T-135 Scenario J: limited-use Rune
-- T-136 Scenario K: Seal creation and influence
-- T-137 Scenario L: save and reload
-- T-137A Scenario M: Reaction ownership
-- T-137B Scenario N: combat edit, stop, and restart snapshot
+- T-136 Scenario K: Seal creation, graph assembly, and influence
+- T-137 Scenario L: out-of-combat save and reload
+- T-137A Scenario M: Reaction ownership and defaults
+- T-137B Scenario N: combat snapshot and live-edit boundaries
 - T-138 Pre-alpha completion audit
+
+## Package validation
+
+Before distribution or a full agentic run, validate at minimum:
+
+- unique task IDs and filenames;
+- all dependencies resolve and point backward in natural order;
+- every task contains Goal, Scope, Acceptance criteria, and Verification; implementation tasks also contain Out of scope and Invariants, while acceptance-scenario tasks use a Pass condition;
+- all `PA-*` requirements in the baseline specification are covered and no nonexistent IDs are cited;
+- all `RM-ARC-*` contracts are cited by implementation tasks and verified by `T-138`;
+- every task appears exactly once in this README;
+- no concept-art workflow files or requirements are included;
+- no old contradictory phrases remain for out-of-turn rejection, post-Commit `Interrupted` results, silent soft-failure filtering, combat saves, or global Tile packing.
+
+See `REMEDIATION-REPORT.md` for the applied corrections and final validation results.

@@ -1,42 +1,35 @@
-# T-109B — Generated Map validation and deterministic topology tests
+# T-109B — Generated Map validation and deterministic graph tests
 
 - **Phase:** 10 — Seals
 - **Depends on:** T-109A
-- **Architecture contracts:** RM-ARC-020
+- **Architecture contracts:** RM-ARC-020, RM-ARC-024
 - **Requirements:** PA-SEAL-003, PA-SEAL-004, PA-SEAL-007, PA-CORE-005
 
 ## Goal
-Prove a generated Map is structurally sound and reproducible before anything is allowed to commit a Seal
-against it.
+Prove a generated Tile graph, socket binding, and local transition set are structurally valid and reproducible before Seal commit.
 
 ## Scope
-- Validate full reachability: every generated Tile is reachable from the Entrance.
-- Detect and reject dangling exits and asymmetric connections.
-- Implement a structural identity comparison for generated Maps, independent of incidental ordering.
-- Test reproducibility under RM-ARC-020: the same generation version, seed, and relevant inputs produce a
-  structurally identical result.
-- Confirm a generated Map uses multiple distinct handcrafted modules of varying size and shape.
-- Surface a validation failure as an explicit, reportable generation failure so T-114B can roll back.
+- Validate reachability from the Entrance across the graph.
+- Detect dangling/asymmetric connections, duplicate cardinal edges, incompatible sockets, missing/unsafe entry anchors, and references to absent Tiles.
+- Compare structural identity independent of incidental ordering or map-UI layout hints.
+- Verify same generation version/seed/inputs produce the same module graph and bindings.
+- Confirm multiple distinct variable-size/shape modules are used as independent Tile scenes.
+- Report validation failure explicitly for T-114B rollback.
 
 ## Out of scope
-- Spatial placement itself (T-109A).
-- Influence weighting (T-111) and population (T-113).
-- The determinism identity model, owned by T-110.
+- Influence/population.
+- A global spatial-overlap test, which is inapplicable under RM-ARC-024.
 
 ## Acceptance criteria
-- [ ] Every generated Tile is reachable from the Entrance, verified structurally.
-- [ ] A dangling or asymmetric connection is detected and rejected.
-- [ ] Structural identity comparison ignores incidental ordering and catches real topology differences.
-- [ ] The same version, seed, and inputs regenerate a structurally identical Map.
-- [ ] A generated Map demonstrably uses multiple distinct modules of varying size and shape.
-- [ ] A validation failure is reported explicitly and is consumable as a generation failure.
+- [ ] Every Tile is reachable from Entrance.
+- [ ] Every listed structural/socket/anchor defect is detected.
+- [ ] Structural comparison ignores incidental ordering and map layout hints.
+- [ ] Same identity regenerates the same graph and bindings.
+- [ ] Variable-size modules remain single independent Tiles.
+- [ ] Validation failure is explicit and consumable.
 
 ## Verification
-- Tests: reachability, dangling and asymmetric detection, structural comparison sensitivity and tolerance,
-  reproducibility across repeated generation, multi-module and variable-geometry usage, and explicit
-  failure reporting.
+- Tests: reachability, all defect cases, identity comparison, reproducibility, variable-size scene independence, and failure reporting.
 
 ## Invariants to preserve
-- Determinism means same version plus same seed plus same inputs yields the same result; it never requires
-  every distinct input combination to produce a distinct Map.
-- Generated results must be traversable and coherent.
+- Determinism does not imply every changed input produces a different Map.

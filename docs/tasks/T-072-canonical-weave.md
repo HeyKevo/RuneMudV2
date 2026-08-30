@@ -1,32 +1,39 @@
-# T-072 — Canonical Weave representation
+# T-072 — Canonical Weave and transient activation representation
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
-- **Depends on:** T-071, T-064
-- **Architecture contracts:** RM-ARC-009
-- **Requirements:** PA-EXEC-001, PA-EXEC-002, PA-UX-006, PA-WEAVE-001
+- **Depends on:** T-071, T-064, T-063A
+- **Architecture contracts:** RM-ARC-009, RM-ARC-021
+- **Requirements:** PA-EXEC-001, PA-EXEC-002, PA-EXEC-015, PA-UX-006, PA-WEAVE-001, PA-WEAVE-011
 
 ## Goal
-Define the one canonical behavior model that both the simple ordered rule UI and the advanced graph UI represent. There must never be two scripting engines.
+Define one canonical saved behavior graph and the minimal transient activation model required to execute it. Simple rules and advanced graphs must remain one scripting system.
 
 ## Scope
-- Define the Weave as a graph of Rune instances with typed connections, exactly one entry point, deterministic evaluation order, result branches, calls, and exits.
-- Represent a simple ordered rule as a specific, recognizable shape within this same graph, so it can round-trip to and from the rule view.
-- Support create, name, edit, duplicate, save, enable, disable, and delete on saved Weaves.
-- Keep the saved definition entirely separate from transient runtime execution state.
+- Define a saved Weave with `WeaveId`, exactly one entry, Rune instances with `RuneInstanceId`, rules with `RuleId`, typed connections, deterministic order, result branches, Routine calls, and exits.
+- Represent a simple ordered rule as a recognizable shape in the same graph.
+- Support create, name, edit, duplicate, save, enable, disable, and delete at the model boundary.
+- Keep saved definitions entirely separate from runtime activation state.
+- Define transient `WeaveActivation` and acyclic Routine call-frame types:
+  - an uninterrupted Routine may hold a current node cursor;
+  - a call frame stores caller activation, Call Routine Rune, and result-routing outputs;
+  - none of this is serializable or part of the saved Weave.
+- Provide an extension point for transient Focus logical objective state, including route progress, without treating it as a graph instruction pointer.
 
 ## Out of scope
-- Stable identity, reference integrity, and deletion blocking (T-072A).
-- The rule editor (T-093, T-093A) and graph editor (T-098, T-098A, T-098B).
-- Runtime evaluation (T-079 onward).
+- Reference resolution/deletion blocking (T-072A).
+- Runtime evaluation and interruption behavior (T-079 onward).
+- Player-facing editors (T-093 onward).
 
 ## Acceptance criteria
-- [ ] A Weave has exactly one entry point and a deterministic, inspectable evaluation order.
-- [ ] A simple ordered rule and its graph form are the same underlying object.
-- [ ] The saved definition contains no runtime execution state.
-- [ ] Full lifecycle operations are supported on saved Weaves.
+- [ ] A saved Weave has stable IDs, one entry, and deterministic inspectable order.
+- [ ] Simple rule and graph views address the same underlying object.
+- [ ] Result branches and Routine call targets are represented canonically.
+- [ ] A transient Routine activation can express a multi-step uninterrupted call and return route.
+- [ ] Saved definitions contain no activation cursor, call frame, or runtime objective state.
+- [ ] Runtime activation types cannot be serialized by the save-model serializer.
 
 ## Verification
-- Tests: single-entry enforcement, deterministic ordering, rule-to-graph identity, absence of runtime state in the saved model, and lifecycle operations.
+- Tests: one-entry enforcement, deterministic order, rule/graph identity, result/call representation, multi-step transient activation shape, and structural separation from persistence.
 
 ## Invariants to preserve
-- The Gambit-like rule builder and the graph editor are one behavior model, not independent scripting engines.
+- Transient execution support is allowed; persistence or restoration of stopped/interrupted execution is not.

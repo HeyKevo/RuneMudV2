@@ -1,39 +1,34 @@
-# T-129 — Scenario D: manual takeover and restart
+# T-129 — Scenario D: manual takeover and fresh restart
 
 - **Phase:** 13 — Acceptance scenarios
-- **Depends on:** T-128, T-092, T-079, T-027A
-- **Architecture contracts:** RM-ARC-007
+- **Depends on:** T-128, T-092, T-079, T-027B, T-047B
+- **Architecture contracts:** RM-ARC-007, RM-ARC-021, RM-ARC-025
 - **Requirements:** PA-CTRL-008, PA-CTRL-006, PA-EXEC-024, PA-EXEC-025
 
 ## Goal
-Prove a conflicting manual command performs a full takeover, and that restarting builds a genuinely fresh runtime.
+Prove conflicting input stops automation at the defined boundary and a later Start has no stale activation state.
 
 ## Scope
-Execute and verify the scenario end to end:
-
-1. Start full automation while the Character is moving along a route.
-2. Issue a conflicting manual movement command.
-3. Automation stops completely and the command executes.
-4. Move manually to another discovered Tile.
-5. Start automation again.
-6. The runtime starts fresh, attempts to return to the route start, and begins the route at its first step.
-
-Also verify the combat variant: when the takeover happens during a committed automated combat action, only
-that atomic action finishes, remaining Action Points and Movement Allowance are preserved, automation stops,
-and control passes to the player for the rest of the turn.
-
-Add an automated integration test asserting no stale runtime state survives.
+- During automated route movement, issue conflicting manual movement.
+- Verify UI/runtime enter Stopping immediately; no new automatic action begins.
+- If uncommitted, cancel immediately; if committed, finish that atomic action with its real result.
+- Reach Off, execute the legal manual command, move to another discovered Tile, and Start again.
+- Verify fresh runtime returns to route start and begins step one.
+- Repeat during the Character's committed automated combat action; preserve remaining turn resources after action completion.
+- During another actor's turn, queue a manual ordinary command. Verify no premature execution/cost, then at the Character turn verify the legal intent wins before automatic ordinary-action selection, triggers takeover, and executes. Also verify an invalidated queued intent clears without takeover.
 
 ## Acceptance criteria
-- [ ] The conflicting command stops the entire runtime and then executes.
-- [ ] Restart returns to the route start through known connections.
-- [ ] The route begins at step one, not at the interrupted step.
-- [ ] No Routine call stack or instruction position survives the stop.
-- [ ] A takeover during a committed combat action finishes only that action.
-- [ ] Remaining Action Points and Movement Allowance are preserved and handed to the player.
+- [ ] Stopping begins immediately and prevents new automatic selection.
+- [ ] Uncommitted and committed action cases follow their distinct rules.
+- [ ] Manual command executes after legal safe boundary.
+- [ ] Restart returns to route start and step one.
+- [ ] No call frame/cursor survives.
+- [ ] Combat takeover preserves remaining AP/Movement.
+- [ ] A legal out-of-turn intent is deferred, then wins at the legal turn boundary and triggers takeover before automatic selection.
+- [ ] An invalidated pending intent clears without cost or unnecessary takeover.
 
 ## Verification
-- Automated integration test plus a client run. Record the exact result of each.
+- Automated tests plus client runs for all variants.
 
 ## Pass condition
-No previous instruction pointer or Routine stack resumes.
+Stop/restart is fresh and committed action outcomes remain truthful.

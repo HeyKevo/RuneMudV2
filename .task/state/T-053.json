@@ -1,0 +1,23 @@
+{
+  "id": "T-053",
+  "definition": "tasks/T-053-occupancy-blocking.md",
+  "title": "Occupancy and entity blocking",
+  "dependencies": [
+    "T-050",
+    "T-010",
+    "T-018"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}

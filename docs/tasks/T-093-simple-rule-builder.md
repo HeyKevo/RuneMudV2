@@ -14,8 +14,7 @@ rendering. List management and Weave lifecycle are owned by T-093A.
   representation.
 - Render the completed row as a plain-language sentence.
 - Cover the specification's example rules without any wire-drawing: health below a percent to Heal, adjacent
-  hostile count at least two to Whirlwind, Node Type equals Iron to call Mine Target, hostile detected to call
-  Standard Combat.
+  hostile count at least two to Whirlwind, Node Type equals Iron to call Mine Target, hostile detected to Engage Nearest Known Hostile, and Combat Turn Started to call Standard Combat.
 - Meet these accessibility constraints, which are requirements rather than aspirations:
   - no wires, ports, or graph knowledge for common rules;
   - no internal IDs, type names, or code syntax exposed anywhere in the surface;

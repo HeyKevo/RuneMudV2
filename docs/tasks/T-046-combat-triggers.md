@@ -1,40 +1,39 @@
 # T-046 — Combat triggers and participant activation
 
 - **Phase:** 5 — Turn-based combat
-- **Depends on:** T-045, T-019, T-020A, T-027A
-- **Architecture contracts:** RM-ARC-006
+- **Depends on:** T-045, T-019, T-020A, T-027A, T-032A
+- **Architecture contracts:** RM-ARC-004, RM-ARC-006
 - **Requirements:** PA-COMBAT-003, PA-COMBAT-004, PA-COMBAT-005, PA-COMBAT-006, PA-COMBAT-008
 
 ## Goal
-Start an encounter from any legitimate trigger and activate the correct participants, drawn only from the current Tile.
+Create an encounter from legitimate combat-initiation intent and activate the correct current-Tile participants.
 
 ## Scope
-- Support these triggers: the player attacks, automation elects to engage a known target, a hostile initiates, a concealed enemy attacks, or another explicit event begins hostilities.
-- On start, activate all hostile enemies and player-controlled combatants currently in the Tile, including hidden and stealthed enemies internally.
+- Consume the shared `CombatInitiationIntent` emitted when the player, automation, or non-player behavior commits Engage.
+- Also support concealed attack and explicit scripted hostility events through the same typed trigger boundary.
+- On start, activate all hostile enemies and player-controlled combatants currently in the Tile, including concealed/stealthed Entities internally.
 - Allow an initially non-hostile Tile Entity to be drawn in later.
-- Block any Entity from entering the Tile while combat is active.
-- Suspend or cancel gathering, route movement, and other exploration actions when combat begins, using the
-  shared action lifecycle from T-027A rather than an action-specific ad hoc mechanism (RM-ARC-006). An
-  uncommitted action cancels and consumes nothing; a committed atomic action resolves and then reports
-  `Interrupted`.
+- Block entry from other Tiles while combat is active.
+- Suspend exploration work through the shared action lifecycle:
+  - cancel uncommitted actions with no cost;
+  - allow committed atomic actions to finish with their real result;
+  - then mark the displaced Weave activity Interrupted and begin combat.
+- Emit one coalesced combat-start state transaction/boundary.
 
 ## Out of scope
 - Initiative assignment (T-047).
-- Automation engagement decisions (T-089).
+- Automation's decision to select Engage (T-070/T-119).
 
 ## Acceptance criteria
-- [ ] Each listed trigger starts an encounter.
+- [ ] Manual Engage, automated Engage, hostile Engage, concealed attack, and explicit event each start an encounter through the typed trigger boundary.
 - [ ] All eligible Tile occupants activate, including concealed ones internally.
-- [ ] No Entity joins from another Tile while combat is active.
-- [ ] An in-progress gather or route step suspends or cancels with an appropriate result.
-- [ ] Suspension uses the shared action lifecycle, with no per-action interruption mechanism.
-- [ ] An uncommitted exploration action cancelled by combat start consumes no cost, Item, or charge.
-- [ ] A committed atomic exploration action resolves and then reports `Interrupted`.
+- [ ] No Entity joins from another Tile.
+- [ ] Uncommitted exploration work interrupts with no cost.
+- [ ] A committed atomic exploration action keeps its real result; only the owning activity is marked Interrupted afterward.
+- [ ] Combat start emits one coalesced state boundary.
 
 ## Verification
-- Tests: each trigger, activation coverage including concealed entities, inter-Tile reinforcement rejection,
-  suspension of an in-progress exploration action through the shared lifecycle, pre-commit cancellation
-  consuming nothing, and post-commit `Interrupted`.
+- Tests: every trigger source, activation coverage, inter-Tile rejection, pre-Commit interruption, committed action completion plus activity interruption, and single-boundary emission.
 
 ## Invariants to preserve
-- Neighboring Tiles do not send entities into the fight.
+- Encounter initiation is a normal gameplay path, never a debug-only transition.

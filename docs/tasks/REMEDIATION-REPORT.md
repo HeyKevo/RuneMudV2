@@ -1,307 +1,308 @@
-# Rune MUD Microtask Remediation Report
+# Rune MUD Task-Package Second-Pass Remediation Report
 
-**Applies to:** `docs/tasks/`, revised under `docs/Rune_MUD_Microtask_Remediation_Specification.md`
-**Baseline:** `docs/Rune_MUD_Pre-Alpha_Specification.md` (unchanged)
-**Scope of work:** task documents only. No game code was implemented, no balance value was chosen, and no
-product decision was changed.
+**Package status:** Updated and ready for renewed review/execution planning  
+**Authoritative product source:** `docs/Rune_MUD_Pre-Alpha_Specification.md`  
+**Normative technical source for this task package:** `ARCHITECTURE-CONTRACTS.md`  
+**Scope:** Task documents and package governance only. No game code, product specification, balance data, or automated concept-art workflow was added or modified.
 
-## Summary
+## 1. Purpose of this pass
 
-| Metric | Before | After |
-|---|---|---|
-| Task files | 138 | 167 |
-| Tasks added | — | 29 |
-| Tasks changed | — | 79 (78 task files + README) |
-| Tasks removed | — | 0 |
-| Task IDs preserved | — | 138 of 138 |
-| Normative contracts | 0 | 20 (`RM-ARC-001` … `RM-ARC-020`) |
-| Dependency edges changed | — | 45 |
-| `PA-*` requirements covered | 221 | 221 |
-| Acceptance scenarios | 12 (A–L) | 14 (A–N) |
+This pass corrected semantic conflicts found after the first remediation. The package already had complete requirement traceability, but several individually valid tasks could still combine into incompatible implementations. The second pass establishes one authoritative contract for each affected runtime behavior and updates task ownership, dependencies, acceptance criteria, scenarios, and the completion audit accordingly.
 
-Every existing task ID was preserved. New tasks use alphabetical suffixes and execute between their base
-task and the next numeric task.
+## 2. Current package summary
 
-## 1. Files added
+| Item | Current state |
+|---|---:|
+| Ordered implementation tasks | 173 |
+| New tasks added in this pass | 6 |
+| Existing task files revised in this pass | 72 |
+| Governance files revised in this pass | 2 (`README.md`, `ARCHITECTURE-CONTRACTS.md`) |
+| Tasks removed | 0 |
+| Normative architecture contracts | 25 |
+| Pre-alpha `PA-*` requirements covered | 221 of 221 |
+| Acceptance scenarios | 14 (A through N) |
+| Automated concept-art workflow | Excluded by design |
 
-### Normative documents
+Every pre-existing task ID remains present. New work uses suffix task IDs so natural execution order is preserved without renumbering the package.
 
-| File | Purpose |
+## 3. New tasks added
+
+| Task | Purpose |
 |---|---|
-| `ARCHITECTURE-CONTRACTS.md` | The 20 `RM-ARC-*` runtime contracts, each with its owning and consuming tasks, plus a contract-to-task index. |
-| `REMEDIATION-REPORT.md` | This document. |
+| `T-027B` | Define extensible action control claims independently from the action registry, so manual takeover is based on the active action rather than configured Weave categories. |
+| `T-032A` | Provide the shared `Engage` action that starts combat through both manual play and Rune automation. |
+| `T-047B` | Accept an off-turn player combat command as one transient pending intent without bypassing turn authority. |
+| `T-059A` | Define default Manual Reaction ownership and route each Reaction opportunity to exactly one controller. |
+| `T-063A` | Introduce stable authored-object identity primitives before Runes may store Weave or Rune Set references. |
+| `T-091A` | Define how edits to an active exploration configuration apply at a safe runtime boundary. |
 
-### New microtasks (29)
+## 4. New architecture contracts
 
-| Task | Title | Depends on |
-|---|---|---|
-| T-005A | Authoritative game clock | T-005 |
-| T-019A | Spatial line-of-sight query foundation | T-019, T-010, T-018 |
-| T-020A | Perception refresh and atomic Known State commit | T-020, T-005A, T-019A |
-| T-027A | Action execution lifecycle and control claims | T-027 |
-| T-044A | Inventory and equipment UI | T-041, T-022, T-023, T-032 |
-| T-044B | Character and Skill UI | T-044A, T-026 |
-| T-044C | Noncombat target selection and inspection | T-043, T-021, T-033 |
-| T-047A | Combat turn and Reaction authority | T-047 |
-| T-057A | Generic ability effect model | T-057, T-028 |
-| T-058A | Combat test-fixture content | T-058, T-019, T-020A |
-| T-060A | Non-player combat turn driver | T-060, T-058A, T-047A |
-| T-061A | Combat movement and facing preview | T-061, T-050, T-053, T-054 |
-| T-061B | Combat action, target, LOS, and Reaction UI | T-061A, T-055, T-056, T-059 |
-| T-066A | Rune collection and charge UI | T-066, T-044B |
-| T-072A | Stable identity and reference integrity | T-072 |
-| T-081A | Decision-cycle fallthrough and soft-failure suppression | T-081, T-020A, T-027A |
-| T-089A | Reaction ownership policy | T-089, T-076, T-059 |
-| T-093A | Simple rule list interaction and lifecycle | T-093, T-072A |
-| T-098A | Graph node and connection editing | T-098 |
-| T-098B | Graph and rule synchronization | T-098A, T-094 |
-| T-102A | Gambit accessibility verification | T-102, T-097 |
-| T-109A | Module placement and socket compatibility | T-109 |
-| T-109B | Generated Map validation and deterministic topology tests | T-109A |
-| T-114A | Seal influence preview UI | T-114, T-111, T-041 |
-| T-114B | Seal creation commit, entry, and rollback | T-114A, T-109B, T-112 |
-| T-124A | Player save/load flow | T-124 |
-| T-125A | Long-run automation soak | T-125, T-113, T-089, T-107 |
-| T-137A | Scenario M: Reaction ownership | T-137, T-089A, T-061B |
-| T-137B | Scenario N: combat edit, stop, and restart snapshot | T-137A, T-091, T-092 |
+Five contracts were added to resolve behavior that was previously implicit or contradictory.
 
-## 2. Tasks split
+### `RM-ARC-021` — Weave activation, Routine return, and interruption
 
-Each split keeps the base task session-sized and preserves the original `PA-*` coverage across the resulting
-files. Downstream dependencies were repointed to the **final** split task, not the base.
+Distinguishes:
 
-| Base task | Retained scope | Split into | Downstream now depends on |
-|---|---|---|---|
-| T-061 Combat UI | Initiative strip, current actor, AP, Movement Allowance, facing | T-061A, T-061B | T-062 → T-061B |
-| T-093 Simple rule builder | One rule row, its data binding, plain-language rendering | T-093A | T-101 → T-093A |
-| T-098 Graph view | Canvas rendering, selection, pan, zoom | T-098A, T-098B | T-101 → T-098B |
-| T-109 Seal generation | Deterministic connected module topology, pre-placement | T-109A, T-109B | T-110 → T-109B |
-| T-114 Seal creation | `SealCreationDraft`, inventory reservation, cancellation | T-114A, T-114B | T-136 → T-114B |
+- normal synchronous Routine return to a caller result branch;
+- transient execution cursors required by an uninterrupted multi-step Routine;
+- discarded continuation state after a Reflex interruption or Automation Stop;
+- permitted transient route objective/cursor state during one runtime;
+- forbidden persistence or restoration of activation cursors.
 
-T-138 remains one task because it is verification and reporting, but its scope now explicitly enumerates the
-fourteen revised scenarios and all twenty contracts.
+This allows Routine results to be branchable without restoring an interrupted or stopped instruction pointer.
 
-## 3. Files changed
+### `RM-ARC-022` — Live configuration application
 
-79 files were modified: 78 task files plus `README.md`.
+Defines when an edit becomes active:
 
-- **Phase 0:** T-004, T-007
-- **Phase 1:** T-010, T-011, T-014, T-015, T-017
-- **Phase 2:** T-018, T-020, T-021, T-024
-- **Phase 3:** T-027, T-028, T-029, T-033, T-034
-- **Phase 4:** T-042, T-043, T-044
-- **Phase 5:** T-046, T-049, T-050, T-051, T-052, T-053, T-055, T-057, T-058, T-059, T-060, T-061, T-062
-- **Phase 6:** T-070, T-071
-- **Phase 7:** T-072, T-074, T-075, T-076, T-080, T-081, T-082, T-083, T-084, T-085, T-086, T-087, T-088,
-  T-089, T-090, T-091, T-092
-- **Phase 8:** T-093, T-098, T-101, T-102
-- **Phase 9:** T-106
-- **Phase 10:** T-109, T-110, T-111, T-113, T-114
-- **Phase 11:** T-116
-- **Phase 12:** T-120, T-122, T-123, T-125
-- **Phase 13:** T-126 – T-138 (all thirteen)
+- immediately saved while automation is Off;
+- safe-boundary automatic restart for a selected exploration configuration;
+- no runtime effect for unrelated or display-name-only edits;
+- queued application after combat for changes covered by the frozen combat snapshot.
 
-`README.md` was rewritten to add the suffixed-ordering rule, cite `ARCHITECTURE-CONTRACTS.md` as normative,
-document the `Architecture contracts` task field, distinguish test fixtures from representative shipping
-content, prohibit completing a production-facing task through a fixture, prohibit early final-persistence
-claims, update the phase table, and list all 167 tasks in natural order.
+### `RM-ARC-023` — Pre-alpha save boundary
 
-## 4. Task dependencies changed
+Makes the pre-alpha save rule singular and testable:
 
-45 dependency edges changed. Grouped by the correction that motivated them:
+- saves are allowed only when no combat encounter is active;
+- combat/runtime/transient command state is never serialized;
+- load restores exploration with automation Off and the selected Rune Set preserved;
+- an application closed during combat returns to the latest valid out-of-combat save.
 
-**Authoritative clock (RM-ARC-001)**
-- T-024 → `+T-005A, +T-020A`
-- T-113 → `+T-005A, +T-058A`
-- T-120 → `+T-005A, +T-072A`
+### `RM-ARC-024` — Tile graph and scene-space independence
 
-**Line of sight before perception (RM-ARC-002/003)**
-- T-020 → `+T-019A`
-- T-055 → `T-053, T-019A` (was `T-053, T-010`)
+Confirms that a generated Map is a graph of MUD-room-style Tile scenes. Variable-size Tiles do not need global geometric packing or non-overlap in one continuous plane. Connections use directional sockets and local transition anchors; the map display is an abstract graph presentation.
 
-**Atomic Known State commit (RM-ARC-002/004)**
-- T-021 → `T-020A` (was `T-020`)
-- T-046 → `T-020A` (was `T-020`)
-- T-080 → `+T-020A`
-- T-116 → `T-020A` (was `T-020`)
-- T-128, T-133 → `+T-020A`
+### `RM-ARC-025` — Manual command acceptance and deferred combat intent
 
-**Action lifecycle and claims (RM-ARC-006/007)**
-- T-028 → `T-027A` (was `T-027`)
-- T-046, T-083, T-085, T-092, T-129, T-135 → `+T-027A`
-- T-029 through T-034 inherit T-027A transitively through T-028.
+Reconciles full manual authority with fixed Initiative:
 
-**Turn and Reaction authority (RM-ARC-010)**
-- T-049 → `T-047A` (was `T-047`)
-- T-051, T-052, T-057, T-059, T-089, T-132 → `+T-047A`
-- T-050, T-061, T-062, T-090 inherit it transitively.
+- a player command issued off-turn is accepted as one pending input intent;
+- it reserves no AP, Movement Allowance, resource, Item, or Rune charge;
+- it may be replaced or cancelled;
+- it is revalidated at the beginning of the Character's turn;
+- a legal pending manual command runs before automatic ordinary-action selection and triggers full takeover when it conflicts;
+- a direct out-of-turn `ActionRequest` remains rejected by Turn Authority;
+- Reaction opportunities remain governed separately.
 
-**Ability effects (RM-ARC-011)**
-- T-058 → `T-057A` (was `T-057`)
-- T-059 → `T-057A, T-047A` (was `T-057`)
+## 5. Runtime contradictions resolved
 
-**Non-player turn driver (RM-ARC-012)**
-- T-061 → `T-060A` (was `T-060`)
-- T-062 → `T-061B, T-060A, T-033` (was `T-061, T-033`)
-- T-116 → `+T-060A`
+### 5.1 Rule availability versus observable soft failure
 
-**Stable identity (RM-ARC-009)**
-- T-075, T-076, T-091, T-120, T-134 → `+T-072A`
-- T-101 → `T-098B, T-093A, T-072A` (was `T-098, T-093`)
+The task set now distinguishes:
 
-**Decision-cycle fallthrough (RM-ARC-005)**
-- T-082 → `T-081A` (was `T-081`)
-- T-088 → `T-081A` (was `T-081`)
-- T-083, T-084, T-085, T-089, T-131 → `+T-081A`
+- **addressability/eligibility failures**, such as no known target, which prevent rule selection; and
+- **mutable execution prerequisites**, such as no Pickaxe, insufficient Mana, zero charges, cooldown, unreachable task target, or absent required route exit, which must produce a typed, visible action result.
 
-**Reaction ownership (RM-ARC-013)**
-- T-090 → `T-089A` (was `T-089`)
-- T-102 → `+T-089A`
+A softly failed rule is suppressed for the remainder of the current decision cycle so lower-priority rules can proceed. It becomes eligible again only after a legitimate new decision boundary.
 
-**Movement severity (RM-ARC-008)**
-- T-087 → `+T-029`
+### 5.2 Routine result branches versus fresh reevaluation
 
-**Exploration occupancy (RM-ARC-016)**
-- T-053 → `+T-018`
+A normal, uninterrupted `Call Routine` may return a result to its caller and take the corresponding result branch exactly once. A higher-priority Reflex interruption discards displaced continuation frames. On Reflex return, the current Focus starts a fresh evaluation using current Known State rather than resuming the old call site.
 
-**Generation and Seal transaction (RM-ARC-018/020)**
-- T-110 → `T-109B` (was `T-109`)
-- T-136 → `T-114B` (was `T-114`)
+### 5.3 Truthful post-Commit action results
 
-**Player-facing flows**
-- T-126 → `T-125A, T-062, T-115, T-117, T-044A, T-044C` (was `T-125, T-062, T-115, T-117`)
-- T-131 → `+T-044A`
-- T-137 → `T-124A` (was `T-124`)
-- T-138 → `T-137B` (was `T-137`)
+An atomic action that reaches Commit consumes costs exactly once, finishes its effect, and reports its real `Success` or `Failed` result. A later control transfer interrupts the owning Weave activity, not the already completed action. `Interrupted` is reserved for pre-Commit interruption unless a future staged action explicitly defines partial-effect semantics.
 
-## 5. Issues resolved
+### 5.4 Manual and automated combat initiation
 
-| # | Issue in the original package | Resolution | Owning task(s) |
-|---|---|---|---|
-| 1 | No single time authority; each timed system would create its own engine timer, and a respawn could reinforce an active encounter. | One replaceable simulation clock with deterministic test advancement, durable due-time persistence, and in-combat deferral. | T-005A; T-024, T-113, T-120, T-123, T-125 |
-| 2 | Perception published results object-by-object, so automation could decide against a half-scanned Tile and detection order could beat rule priority. | One scan builds a complete immutable versioned snapshot, commits atomically, then publishes one decision boundary. | T-020A; T-020, T-021, T-128, T-133 |
-| 3 | No owner for perception refresh; stale targets and invisible respawns were possible. | A single perception service with an explicit refresh-trigger list and a no-stale-target guarantee. | T-020A; T-024, T-055, T-113 |
-| 4 | One action producing four state changes would trigger four competing evaluations. | Same-transaction events coalesce into one boundary against one Known State version. | T-020A, T-081A; T-080, T-060 |
-| 5 | A soft failure could be reselected immediately, starving every lower-priority rule. | Decision-cycle IDs, attempted-rule tracking, no same-cycle reselection, reset only on real state change. | T-081A; T-081, T-083, T-084, T-131 |
-| 6 | No shared commitment model: cost, charge, and interruption semantics could differ per action. | One lifecycle with a side-effect-free availability check and exactly-once commit. | T-027A; T-027, T-046, T-135 |
-| 7 | Manual takeover was decided from configured Weave categories, so an auto-navigating Routine holding Movement went undetected. | Conflict is decided from the active or pending action's control claims. | T-027A, T-092; T-033, T-127, T-129 |
-| 8 | Every movement failure risked escalating to Movement Stop, including an unreachable Node inside a task Routine. | Explicit movement intent and severity; hard only for route steps, route-start return, and declared must-reach objectives. | T-029, T-087; T-015, T-086, T-130 |
-| 9 | Weave references by display name meant a rename broke callers, and a confirmed deletion could dangle. | Immutable IDs for Weave, Rune Set, rule, and Rune instance; referenced deletion blocked with referrers listed. | T-072A; T-071, T-075, T-076, T-101, T-122, T-134 |
-| 10 | Nothing prevented a non-current actor from acting, including a directly constructed request. | Encounter-issued turn-authority and reaction-opportunity tokens validated by every caller. | T-047A; T-049–T-052, T-057, T-059, T-089, T-090, T-132 |
-| 11 | Abilities risked ability-ID-specific resolver branches. | Data-defined generic effects with a registry; multi-target comes from target-set resolution. | T-057A; T-058, T-116 |
-| 12 | No enemy could take a turn, so "manual combat complete" was unachievable, and T-116 implied it would create the driver. | Generic deterministic non-player turn driver plus fixture content; T-116 supplies data only. | T-058A, T-060A; T-062, T-116, T-126, T-132 |
-| 13 | Reaction ownership was undefined: manual prompt and automatic selection could both fire or both stall. | Explicit Manual/Automatic ownership mode on the Rune Set, visible in UI and persisted. | T-089A; T-059, T-061B, T-076, T-090, T-102, T-137A |
-| 14 | Snapshot behavior across stop and restart during one encounter was unspecified. | Seven-rule snapshot contract covering both creation timings, stop, restart, and post-combat activation. | T-091; T-076, T-092, T-102, T-137B |
-| 15 | "Discovered connection" conflated seeing an exit with knowing its destination. | Three separate states: visible exit, destination known, connection traversed. | T-011, T-017; T-042, T-044, T-123, T-137 |
-| 16 | Entity blocking was a combat-only feature; the Character could walk through an NPC while exploring. | Shared footprint and dynamic occupancy seam used by exploration and combat alike. | T-010, T-014, T-015, T-018; T-053 |
-| 17 | Stairs and portals were treated as visual variants of cardinal exits, and the Seal portal had no home. | Ordinary variants stay cardinal; a separate special-transition extension point carries the rest. | T-011; T-016, T-042, T-052, T-112 |
-| 18 | Seal creation was not transactional: a generation failure could consume resources and produce nothing. | Reserve on stage, consume exactly once on commit, full rollback on failure, safe retry. | T-114, T-114B; T-114A, T-136 |
-| 19 | No-progress protection could force-end a human turn while the player was thinking. | Protection applies to automated and non-player turns only; no manual-turn timeout in pre-alpha. | T-047A, T-051; T-088, T-061B, T-126, T-137A |
-| 20 | T-110 asserted that changing any input must change the Map, which determinism does not provide. | Changing an input changes the canonical identity; a changed result is required only under a controlled fixture. | T-110; T-109B, T-111, T-136 |
-| 21 | `Call Routine` appeared in both the Action Rune and flow Rune categories. | Removed from T-070; owned solely by T-071 as a call/flow Rune returning a Routine result. | T-070, T-071 |
-| 22 | T-058 re-authored Move and End Turn as Ability content, duplicating T-050 and T-051. | Removed; T-058 may expose metadata but there is one action definition and implementation each. | T-058 |
-| 23 | T-074 and T-076 claimed save/load verification before persistence existed. | Replaced with model serialization and DTO round-trip proof; T-122 owns the real proof. | T-074, T-076, T-122 |
-| 24 | No player-facing path to equip a Pickaxe, inspect Skills, see Rune charges, select a target, or save; scenarios leaned on debug commands. | Five new UI tasks covering inventory/equipment, character/Skills, target selection, Rune collection, and save/load. | T-044A, T-044B, T-044C, T-066A, T-124A |
-| 25 | Gambit accessibility could be declared met purely because rules were technically authorable. | Explicit usability constraints in T-093 plus a tester procedure that must report "unverified" if unrun. | T-093, T-102A, T-138 |
-| 26 | T-020 depended on the later combat task for line of sight. | The reusable spatial query moved earlier as its own task. | T-019A, T-020, T-055 |
-| 27 | Long-running automation had no validation, so starvation, leaks, and drift were undetectable. | Deterministic soak with measured bounds for starvation, trace growth, subscriptions, stale targets, drift, and memory. | T-125A |
-| 28 | Population randomness could reorder Map topology when unrelated content was added. | Topology and population use separate deterministic streams. | T-109 |
-| 29 | Phase 5 would have created production enemy content that Phase 11 later replaced. | Labeled, registry-marked test fixtures, explicitly excluded from shipping content. | T-058A; README fixture policy |
-| 30 | The completion audit verified `PA-*` only and could pass a contract by assertion. | T-138 enumerates 21 named evidence items and fails if any contract is asserted without evidence. | T-138 |
+Both input sources now use one shared `Engage` action:
 
-## 6. Automated task-package validation
+- manual target/command UI may request Engage;
+- a Hostile Detected rule may request Engage through an Action Rune;
+- Engage validates current known target and hostility/context, then requests the normal encounter transition;
+- combat Abilities remain unavailable until an encounter exists.
 
-A validation pass was written and run over the task Markdown files. All 25 checks pass.
+### 5.5 Off-turn player commands
+
+The package no longer alternates between “reject the command” and “manual commands are never rejected.” The input layer accepts one pending manual intent, while the action layer continues to enforce current-actor authority. The intent is revalidated when the Character's turn begins.
+
+### 5.6 Default and mixed Reaction ownership
+
+Manual Reactions are now the default when automation is Off, no Rune Set is selected, or a selected set does not explicitly own automatic Reactions. Every Reaction opportunity is routed to exactly one owner: Manual or Automatic. Human Reaction prompts are never ended by a no-progress watchdog.
+
+### 5.7 Active-action-based manual takeover
+
+Conflicts are based on the claims of the active or pending automated action—not merely on whether a Rune Set contains a Movement or Combat Weave. Thus manual movement correctly conflicts with a mining Routine currently auto-navigating even when no Movement Focus is configured.
+
+### 5.8 Live editing outside combat
+
+An edit to the selected exploration configuration requests a safe-boundary runtime restart. Transient execution state is discarded and the updated configuration starts from current Known State. Combat retains its frozen snapshot and queues applicable changes until the encounter ends.
+
+### 5.9 Combat snapshot lifecycle
+
+The frozen combat configuration is preserved through:
+
+- edits;
+- stopping automation;
+- restarting automation during the same encounter;
+- Rune Set selection changes queued for after combat.
+
+The current encounter never switches to a newly edited combat configuration mid-fight.
+
+### 5.10 Save/load boundary
+
+Pre-alpha saves are disabled for the entire active encounter, including turn boundaries and Reaction windows. Pending manual intents, runtime cursors, combat snapshots, Initiative, AP, Movement Allowance, and queued post-combat selection are transient and excluded from persistence.
+
+### 5.11 Stable authored identities
+
+Weaves, Rune Sets, rules, Rune instances, and authored references use immutable IDs rather than display names. Renaming does not break callers. Referenced deletion is blocked with referrers listed. Import/duplication must remap IDs deliberately rather than silently aliasing existing content.
+
+### 5.12 Rune Set deletion lifecycle
+
+Deletion is blocked while a Rune Set is selected, active, frozen in the current combat snapshot, or queued for post-combat activation. The player must select/queue another set or stop/clear the relevant state before deletion.
+
+### 5.13 Known State refresh coverage
+
+The Known State owner now refreshes both perceived world state and Character-owned state, including:
+
+- health and action resources;
+- inventory, equipment, and container contents;
+- Skills and statuses;
+- ability availability/cooldowns;
+- Rune ownership and charges;
+- movement, reveal, concealment, LOS, appearance/disappearance, respawn, and combat position changes.
+
+### 5.14 Combat turn ownership and non-player turns
+
+One Turn Authority service owns ordinary action legality. Only the current Initiative actor may submit an ordinary `ActionRequest`; Reactions are the explicit exception. A generic deterministic non-player turn driver receives a turn, selects from legal shared actions, acts or intentionally passes, and ends the turn.
+
+### 5.15 Generic Ability effects
+
+Abilities now compose registered generic effects rather than relying on identity-specific resolver branches. The representative effects include damage, healing, status application/removal, resource modification, forced movement, multiple target handling, and ordered effect resolution.
+
+### 5.16 Tile exits and discovery
+
+The tasks preserve separate states for:
+
+- a visible/known exit;
+- an unknown destination;
+- a known destination;
+- a traversed connection.
+
+A visually obvious doorway may therefore be available without revealing where it leads.
+
+### 5.17 Tile generation geometry
+
+Procedural generation no longer requires variable-size Tile scenes to be packed into a global non-overlapping coordinate plane. It connects independent Tile scenes through compatible sockets and transition anchors, consistent with the MUD-room Tile model.
+
+### 5.18 Seal creation transaction
+
+Seal creation now has an explicit transaction:
+
+- reserve staged resources;
+- preview without consuming them;
+- cancel and release reservation;
+- commit exactly once on successful creation;
+- roll back inventory and partial Seal state on failure;
+- make retry idempotent.
+
+### 5.19 Stop semantics
+
+“Immediate Stop” now means immediate transition to a `Stopping` state:
+
+- no new automated action may begin;
+- an uncommitted action is cancelled without cost;
+- a committed atomic action finishes truthfully;
+- the runtime then becomes Off;
+- UI reflects `Stopping` until the safe boundary completes.
+
+### 5.20 Scenario consistency
+
+Scenario B is split into two explicit outcomes:
+
+- nonconflicting manual movement leaves assisted automation active;
+- movement that conflicts with an active automated Movement claim performs full takeover and leaves automation Off.
+
+Acceptance no longer requires automation to remain active through both cases.
+
+## 6. Dependency and ownership corrections
+
+The revised package makes foundational contracts available before consumers:
+
+- `T-063A` precedes `T-071`, eliminating the stable-ID cycle.
+- `T-027B` precedes the action registry and takeover consumers.
+- `T-047B` precedes combat UI, manual combat, takeover, and acceptance scenarios.
+- `T-059A` precedes Reaction UI and manual combat.
+- `T-091` precedes tasks that require a combat snapshot.
+- `T-098A` is an explicit dependency of typed connection interaction.
+- `T-109B` is an explicit dependency of generated Entrance reachability verification.
+- Earlier UI tasks use labeled fixtures or interfaces rather than silently requiring later representative content.
+
+The package validator confirms that every declared dependency exists and no declared dependency points forward in natural suffix-aware order.
+
+## 7. Player-facing and validation corrections
+
+The package now explicitly owns:
+
+- immediate gameplay-HUD Start and Stop controls;
+- inventory and equipment management;
+- Character and Skill inspection;
+- Rune ownership and limited-use charge inspection;
+- noncombat target selection and Engage;
+- save/load controls;
+- small-Tile camera clamping/masking behavior;
+- Gambit-style usability testing with an honest `Passed`, `Failed`, or `Unverified - Independent Tester Unavailable` result.
+
+An unavailable independent usability tester does not block recording completion of the validation task, but it also cannot be represented as a passed usability result. T-138 must carry the Unverified status honestly.
+
+## 8. Validation performed on the package
+
+The final package is checked for:
+
+- unique task IDs;
+- complete and suffix-aware dependency resolution;
+- no declared forward dependencies;
+- complete `PA-*` coverage with no nonexistent requirement references;
+- complete architecture-contract coverage with no nonexistent contract references;
+- explicit T-138 evidence for all contracts;
+- README ordering and count consistency;
+- required task sections;
+- no acceptance criterion relying on a later task;
+- exclusion of the automated concept-art workflow;
+- preservation of the manual-control, turn-based-combat, MUD-room Tile, Known State, and extensibility invariants;
+- out-of-combat-only save behavior;
+- stable identity and active-action claim ordering;
+- nonduplicated `Call Routine`, Move, and End Turn ownership;
+- observable soft failures and hard Movement Stop behavior;
+- graph-editing and generation-validation dependency integrity;
+- deferred manual command authority behavior;
+- honest external usability validation status.
+
+The exact machine-readable validation result is recorded below after packaging validation.
+
+## 9. Remaining deferred product decisions
+
+This task-package remediation intentionally does not decide deferred product design, including final:
+
+- combat formulas and balance;
+- death and defeat consequences;
+- automation capacity values;
+- complete Rune, Ability, Skill, Attribute, Item, enemy, Biome, and Seal catalogues;
+- final LOS, cover, facing, flanking, and backstab formulas;
+- final Seal lifetime/repopulation economy;
+- final art and automated concept-art workflow.
+
+The task queue must preserve replaceable seams for those decisions rather than embedding temporary pre-alpha values into foundational contracts.
+
+## 10. Completion statement
+
+This pass updates the task package only. It does not assert that the game is implemented or that every deferred product decision is complete. T-138 remains the independent completion gate and requires executable evidence rather than architectural assertion.
+
+---
+
+## Final package validation result
 
 ```text
-Task files: 167
-Contracts:  20
-PA-* in spec: 221
-
-PASS  1. Every task ID is unique  (167 files, 167 unique IDs)
-PASS  2. Every dependency resolves
-PASS  3. No task depends on a later task in natural order
-PASS  4. Every PA-* requirement remains covered  (221 spec IDs, 221 covered)
-PASS  4b. No task cites a nonexistent PA-* requirement
-PASS  5a. Every RM-ARC-* is cited by an implementation task
-PASS  5b. Every RM-ARC-* is verified by T-138
-PASS  5c. No task cites a nonexistent RM-ARC-*
-PASS  7. `Call Routine` is defined in only one Rune category  (owner: T-071)
-PASS  7b. T-070 explicitly excludes Call Routine
-PASS  8. Move and End Turn are not re-authored as Ability content
-PASS  8b. T-058 asserts a single canonical implementation for each
-PASS  9. No task stores Weave references by display name
-PASS  9b. T-071 references Focus by stable WeaveId
-PASS  10. Entity blocking is not defined as combat-only
-PASS  11. No task requires every changed generation input to produce a different Map
-PASS  11b. T-110 asserts identity change instead
-PASS  12. No task before Phase 12 claims final save/load verification
-PASS  13a. Every task appears in the README ordered list
-PASS  13b. README lists no nonexistent task
-PASS  13c. README states the suffixed-ordering rule
-PASS  13d. README cites ARCHITECTURE-CONTRACTS.md as normative
-PASS  13e. README distinguishes fixtures from shipping content
-PASS  14. Every task has Goal, Acceptance criteria, and Verification
-PASS  15. Every task except T-001 declares dependencies
-
-25 checks, 0 failed
+Task files: 173
+Unique task IDs: 173
+Architecture contracts: 25
+PA-* requirements in baseline: 221
+PA-* requirements covered: 221
+Acceptance scenarios: 14
+Validation checks run: 38
+Validation failures: 0
 ```
 
-Notes on the two checks the remediation specification lists that are not fully mechanical:
-
-- **"No implementation concern is owned by two conflicting tasks."** The mechanically checkable instances
-  are covered by checks 7, 7b, 8, 8b, and 10. The remainder was resolved by review: every split task states
-  in its **Out of scope** section which sibling owns the adjacent work, and each base task points forward to
-  its splits. No duplicate ownership was found after that pass.
-- **"Every `RM-ARC-*` contract is referenced by at least one implementation task and T-138."** Check 5a
-  excludes T-138 from the implementation set, so a contract cited only by the audit would fail. It does not.
-
-The validator is reproducible; it reads only the task directory and the baseline specification.
-
-## 7. Deviations from the remediation specification
-
-Two places where the letter of the instruction could not be followed exactly. Both preserve the stated
-intent and neither changes product behavior.
-
-**7.1 Entity footprint foundation (Section 5.14).** The instruction was to "move the Entity footprint
-foundation to T-018 **or otherwise make it shared with exploration**." T-018 sits in Phase 2, but T-014 and
-T-015 sit in Phase 1 and must already respect Entity occupancy, so a direct T-014 → T-018 dependency would
-be a forward dependency in natural order.
-
-The second branch was taken. T-010 now owns the shared footprint representation and a registerable dynamic
-occupancy seam consulted by one combined blocking query. T-014 and T-015 consume that query and are tested
-against a fixture occupancy source. T-018 registers real Entity footprints through the seam and carries the
-acceptance criteria that the Character cannot walk through an NPC and that navigation routes around a
-blocking Entity. T-053 is narrowed to combat-specific legality, adjacency, and pass-through exceptions.
-Entity blocking is therefore genuinely shared, and no forward dependency was introduced.
-
-**7.2 Manual target selection (Section 5.11).** The instruction offered "T-043 or T-044C". T-044C was
-chosen and given the whole concern, rather than splitting it across both. T-043 retains interaction feedback
-and now provides the feedback surface T-044C uses for selected-target state. T-033 declares the contract and
-consumes the selection; T-044C owns the player-facing interaction.
-
-## 8. Unresolved product decisions
-
-None. Every correction in the remediation specification was resolvable from the baseline specification,
-the standing project rules, or the least-committal extensible interpretation. No mutually exclusive product
-requirements were encountered, and no deferred game-design question was silently settled.
-
-Three points are worth flagging as **pre-alpha technical contracts that remain replaceable**, recorded here
-so they are not later mistaken for product decisions:
-
-1. `ConsumeOnSuccessfulCreation` is the pre-alpha Seal resource consumption policy (RM-ARC-018). The policy
-   is a replaceable seam; the product owner may change it without restructuring the transaction.
-2. Post-commit interruption does not refund costs by default (RM-ARC-006). This is a default, not a final
-   rule; an action definition may declare otherwise.
-3. Reaction ownership ships with Manual and Automatic modes (RM-ARC-013). The set is deliberately open, and
-   the two modes are a minimum rather than a closed taxonomy.
-
-One item is expected to be reported as **not yet satisfied** rather than passed, by design: the Gambit
-usability objective in T-102A. If no independent tester is available when that task runs, it must record the
-requirement as unverified. T-138 carries that status forward rather than resolving it by assertion.
-
-## 9. Scope statement
-
-No game code was implemented as part of this remediation. No balance value was selected. No `PA-*`
-requirement was added, removed, reworded, or reinterpreted, and `docs/Rune_MUD_Pre-Alpha_Specification.md`
-was not modified.
+The validation includes structural, traceability, dependency-order, contract-ownership, scenario, persistence-boundary, and targeted semantic-regression checks. It does not replace implementation-time verification or the completion audit in `T-138`.

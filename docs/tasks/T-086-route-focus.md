@@ -1,38 +1,36 @@
-# T-086 — Movement Focus routes and route start return
+# T-086 — Route-based Movement Focus
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
-- **Depends on:** T-084, T-029, T-017
-- **Architecture contracts:** RM-ARC-008, RM-ARC-015
-- **Requirements:** PA-EXEC-025, PA-WEAVE-005, PA-EXEC-028, PA-VALID-003
+- **Depends on:** T-085, T-029, T-017
+- **Architecture contracts:** RM-ARC-008, RM-ARC-015, RM-ARC-021
+- **Requirements:** PA-EXEC-025, PA-EXEC-026, PA-WEAVE-004, PA-WEAVE-005
 
 ## Goal
-Implement the route-based Movement Focus, including returning to the route start when automation begins away from it.
+Implement the representative cardinal route Focus with clear logical progress, interruption behavior, and fresh restart semantics.
 
 ## Scope
-- Define a route as an ordered sequence of cardinal steps with a defined route start, configured in the Rune Set.
-- On start away from the route start, travel back to it using known legal Tile connections whose destinations
-  are known, then begin the route at its first step.
-- Mark route steps and the route-start return as hard movement objectives, and mark all other movement issued
-  by this Focus soft by default, using the intent categories from T-029 (RM-ARC-008).
-- Loop the route through normal repeated reevaluation rather than a general loop Rune.
-- Allow a route to contain a direction not yet known to exist, or one whose destination is unknown; resolve it
-  at runtime against actual state (RM-ARC-015).
-- Trace route progress, the return-to-start attempt, and each step.
+- Model a route start plus ordered cardinal steps and repetition.
+- Track route cursor only as transient Focus logical objective state for the current runtime, not as a graph instruction pointer or save field.
+- On normal Reflex/Routine completion, reevaluate the Focus from entry and derive the next route action from current Tile plus route logical state.
+- On Automation Stop, discard route progress.
+- On fresh Start away from route start, attempt known legal return to start, then begin step one.
+- Allow uncertain future exits in the authored route; runtime resolves them.
+- Mark required route steps and route-start return as hard movement intents.
 
 ## Out of scope
-- Movement Stop escalation (T-087).
-- The route configuration UI (T-097).
+- Movement Stop state (T-087).
+- Smarter nearest-route-point restart policies.
 
 ## Acceptance criteria
-- [ ] A route executes its steps in order and repeats.
-- [ ] Starting away from the route start triggers a return through known connections, then a start at step one.
-- [ ] A route containing an unexplored direction saves successfully and resolves at runtime.
-- [ ] A route step through a visible exit whose destination is unknown is attempted and resolved at runtime.
-- [ ] Route steps and route-start return are marked hard; other movement from this Focus is soft.
-- [ ] Route progress is traced.
+- [ ] The route follows its ordered steps and repeats.
+- [ ] A normal Reflex interruption/Return continues the correct logical route without resuming an old graph node.
+- [ ] Stop discards route progress.
+- [ ] Restart away from start returns to start and begins at step one.
+- [ ] Unknown future directions validate and resolve at runtime.
+- [ ] Required route movement is marked hard.
 
 ## Verification
-- Tests: ordered execution and repetition, return-to-start from an off-route Tile, an unexplored-direction route saving, and trace content.
+- Tests: complete route loop, Reflex interruption, Stop/start reset, return-to-start, uncertain exit, and hard intent classification.
 
 ## Invariants to preserve
-- Restarting always begins the route from its first step, never from a remembered position.
+- Route logical progress exists only for the current runtime and is never persisted.

@@ -1,29 +1,32 @@
 # T-112 — Entrance Tile and return portal
 
 - **Phase:** 10 — Seals
-- **Depends on:** T-109, T-016
+- **Depends on:** T-109B, T-016
+- **Architecture contracts:** RM-ARC-017, RM-ARC-024
 - **Requirements:** PA-SEAL-008, PA-SEAL-001, PA-COMBAT-007
 
 ## Goal
-Guarantee every generated Seal has an Entrance Tile with a working return point to the Overworld.
+Guarantee every validated Seal graph has one reachable Entrance Tile and a special return portal to the Overworld.
 
 ## Scope
-- Ensure generation always produces exactly one Entrance Tile containing a portal or equivalent return point.
-- Implement the return transition back to the Overworld location the Character departed from.
-- Block the return while combat is active, with a specific reason.
-- Present the entrance and return as magical portals, not technical transitions.
+- Ensure exactly one Entrance Tile contains the portal/return interaction.
+- Return to the recorded Overworld departure location through the special-transition seam.
+- Block use while combat is active with a specific reason.
+- Present it as a magical portal.
+- Consume T-109B's reachability result rather than reimplementing generation validation.
 
 ## Out of scope
-- Seal lifetime, collapse, and repopulation, which are deferred.
+- Seal lifetime/collapse/repopulation.
 
 ## Acceptance criteria
-- [ ] Every generated Seal contains exactly one Entrance Tile with a return point.
-- [ ] Returning places the Character back at the correct Overworld location.
-- [ ] Returning during combat is blocked with a specific reason.
-- [ ] The Entrance is reachable from every generated Tile.
+- [ ] Every validated Seal has exactly one Entrance and return portal.
+- [ ] Return places the Character at the correct Overworld location.
+- [ ] Combat blocks return with a reason.
+- [ ] Entrance reachability is inherited from and verified by T-109B.
+- [ ] Portal does not consume a false cardinal exit.
 
 ## Verification
-- Tests: entrance presence and uniqueness across many seeds, return placement, combat block, and reachability.
+- Tests across seeds: uniqueness, reachability contract, return placement, combat block, and special-transition identity.
 
 ## Invariants to preserve
-- Seals are magical portals and realms, never science-fiction simulations or virtual spaces.
+- Seals are magical realms, not simulations.

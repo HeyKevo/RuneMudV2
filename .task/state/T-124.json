@@ -1,0 +1,22 @@
+{
+  "id": "T-124",
+  "definition": "tasks/T-124-safe-load-state.md",
+  "title": "Safe load state and out-of-combat save boundary",
+  "dependencies": [
+    "T-123",
+    "T-079"
+  ],
+  "status": "pending",
+  "parent": null,
+  "spawned_tasks": [],
+  "blocked_by": [],
+  "blocked_reason": null,
+  "owner_session": null,
+  "started_at": null,
+  "blocked_at": null,
+  "completed_at": null,
+  "cancelled_at": null,
+  "summary": null,
+  "verification": [],
+  "updated_at": "2026-08-30T16:16:32Z"
+}
