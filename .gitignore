@@ -1,0 +1,6 @@
+# Rune MUD task tracker: session-local/transient files
+.task/sessions/
+.task/tmp/
+.task/views/
+
+# Do NOT ignore .task/state/; per-task state is intended to be versioned/shared.
