@@ -1,7 +1,8 @@
 # T-028 — Action registry and capability declaration
 
 - **Phase:** 3 — Shared action layer
-- **Depends on:** T-027
+- **Depends on:** T-027A
+- **Architecture contracts:** RM-ARC-006, RM-ARC-007
 - **Requirements:** PA-CORE-006, PA-COMBAT-015, PA-EXEC-012
 
 ## Goal

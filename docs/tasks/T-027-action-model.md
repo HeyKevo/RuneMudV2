@@ -2,10 +2,13 @@
 
 - **Phase:** 3 — Shared action layer
 - **Depends on:** T-021, T-007
+- **Architecture contracts:** RM-ARC-006, RM-ARC-007
 - **Requirements:** PA-CORE-001, PA-CTRL-003, PA-EXEC-014, PA-EXEC-015, PA-EXEC-016
 
 ## Goal
-Define the single authoritative action pipeline that both manual input and Rune automation use. This is the spine of the manual/automation parity contract.
+Define the request, result, and routing types of the single authoritative action pipeline that both manual
+input and Rune automation use. This is the spine of the manual/automation parity contract. The execution
+lifecycle built on these types is owned by T-027A.
 
 ## Scope
 - Define an action request carrying the action definition, the target context, the requesting source (manual or automation), and parameters.
@@ -15,6 +18,8 @@ Define the single authoritative action pipeline that both manual input and Rune 
 - Write a trace entry for every request and every result.
 
 ## Out of scope
+- The execution lifecycle, availability checking, commit points, cost and charge policy, interruption
+  semantics, and control claims (T-027A).
 - Individual actions (T-029 to T-032).
 - Result branching in Weaves (T-083).
 

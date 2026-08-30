@@ -2,6 +2,7 @@
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
 - **Depends on:** T-071, T-064
+- **Architecture contracts:** RM-ARC-009
 - **Requirements:** PA-EXEC-001, PA-EXEC-002, PA-UX-006, PA-WEAVE-001
 
 ## Goal
@@ -14,7 +15,8 @@ Define the one canonical behavior model that both the simple ordered rule UI and
 - Keep the saved definition entirely separate from transient runtime execution state.
 
 ## Out of scope
-- The rule editor (T-093) and graph editor (T-098).
+- Stable identity, reference integrity, and deletion blocking (T-072A).
+- The rule editor (T-093, T-093A) and graph editor (T-098, T-098A, T-098B).
 - Runtime evaluation (T-079 onward).
 
 ## Acceptance criteria

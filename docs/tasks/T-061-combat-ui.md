@@ -1,31 +1,36 @@
 # T-061 — Combat UI
 
 - **Phase:** 5 — Turn-based combat
-- **Depends on:** T-060, T-048, T-041
+- **Depends on:** T-060A, T-048, T-041
+- **Architecture contracts:** RM-ARC-010
 - **Requirements:** PA-UI-012, PA-UI-013, PA-UI-014, PA-UI-015, PA-UI-016, PA-UI-017
 
 ## Goal
-Present everything a player needs to take a tactical turn manually, without revealing anything the Character does not know.
+Present the encounter's turn state: who is acting, in what order, and with what resources. Movement preview
+is owned by T-061A, and action, target, line-of-sight, and Reaction presentation by T-061B.
 
 ## Scope
 - Display the known initiative order, the current actor, and upcoming known actors, omitting concealed participants.
-- Display the current combatant's remaining Action Points and Movement Allowance.
-- Provide a movement preview showing legal reachable area, selected path, remaining allowance, collision restrictions, and destination facing.
-- Provide an action and target preview showing cost, legal targets, range, line-of-sight validity, target pattern, and expected affected entities where knowable.
+- Display the current combatant's remaining Action Points and Movement Allowance, updating as they are spent.
 - Make facing visually readable for all combatants.
-- Prompt clearly when a manual Reaction is available, with enough information to accept or decline.
+- Source the current actor from the encounter's turn authority (T-047A), so the display cannot disagree with
+  who may legally act.
 
 ## Out of scope
+- Movement path and reachable-area preview (T-061A).
+- Action, target, shape, line-of-sight preview and the manual Reaction prompt (T-061B).
 - Automated turn explanation (T-105).
 
 ## Acceptance criteria
 - [ ] The initiative display never discloses a concealed participant.
 - [ ] Action Points and Movement Allowance are visible and update during the turn.
-- [ ] Movement and action previews match what the simulation will actually permit.
-- [ ] The reaction prompt allows an informed accept or decline.
+- [ ] The displayed current actor always matches the encounter's turn authority.
+- [ ] Facing is readable for every known combatant.
 
 ## Verification
-- Run the client through a full combat turn with a concealed hostile present; compare each preview against the resolved outcome.
+- Run the client through a full combat turn with a concealed hostile present; confirm the initiative strip
+  omits it, that the current actor tracks turn authority through several turns, and that resource displays
+  match the simulation.
 
 ## Invariants to preserve
 - The player-facing initiative display must not reveal information the Character does not know.

@@ -5,27 +5,37 @@
 - **Requirements:** PA-SEAL-002, PA-SEAL-003, PA-SEAL-004
 
 ## Goal
-Assemble a Seal Map by selecting and connecting handcrafted Tile modules through compatible cardinal exits and placement rules.
+Deterministically select a connected topology of handcrafted Tile modules, before any spatial placement.
+Placement is owned by T-109A and structural validation by T-109B.
 
 ## Scope
-- Implement selection and placement of modules into a connected Map, honoring compatibility tags and the one-exit-per-direction rule.
-- Guarantee the result is fully traversable: every generated Tile is reachable from the Entrance.
-- Guarantee reciprocal connections are consistent and no exit dangles.
-- Support variable module sizes and shapes without special-casing large modules.
-- Keep generation inputs, module metadata, content weighting, and seed state separated so new biomes and modifiers can be added later.
-- Draw all randomness from the seeded generation stream.
+- Select modules from the T-108 module data and connect them into a connected abstract topology, honoring
+  compatibility tags and the one-exit-per-cardinal-direction rule.
+- Keep the topology abstract at this stage: which modules connect to which, in which direction, with no
+  spatial coordinates yet.
+- Keep generation inputs, module metadata, content weighting, and seed state separated so new biomes and
+  modifiers can be added later.
+- Draw all topology randomness from one deterministic generation stream.
+- Keep population randomness on a separate stream from topology, so adding unrelated content definitions does
+  not reorder the Map topology. If the two are ever intentionally coupled, that coupling must be explicit.
 
 ## Out of scope
-- Seed identity persistence (T-110) and influence (T-111).
+- Spatial placement and socket geometry (T-109A).
+- Reachability and structural validation tests (T-109B).
+- Seed identity persistence (T-110), influence (T-111), and population (T-113).
 
 ## Acceptance criteria
-- [ ] A generated Map uses multiple distinct handcrafted modules.
-- [ ] Every Tile is reachable from the Entrance and every connection is legal.
-- [ ] Variable sizes and shapes are accepted without special cases.
+- [ ] A selected topology uses multiple distinct handcrafted modules from T-108 data.
+- [ ] The topology is connected and respects the one-exit-per-direction rule.
+- [ ] The same seed and inputs select the same topology every run.
+- [ ] Topology and population draw from separate deterministic streams.
+- [ ] Adding an unrelated content definition does not reorder the selected topology.
 - [ ] Generation inputs, metadata, weighting, and seed state are separable.
 
 ## Verification
-- Tests: multi-module usage, full reachability, connection legality, no dangling exits, and variable-size acceptance.
+- Tests: multi-module topology selection, connectivity, cardinal-cap compliance, seed reproducibility, stream
+  separation, and stability of topology when unrelated content definitions are added.
 
 ## Invariants to preserve
 - Generated results must be traversable and visually coherent.
+- The current representative forest and resource influence is not the only supported generation category.

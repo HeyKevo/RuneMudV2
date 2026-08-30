@@ -11,11 +11,13 @@ Give Reflexes explicit deterministic priority so the highest-priority eligible R
 - Store an explicit priority per enabled Reflex within a Rune Set.
 - Evaluate eligible Reflexes in priority order at every normal decision point, before the current Focus continues.
 - Enforce that only one action-producing Reflex controls the Character at a time.
-- Keep priority stable and reorderable, and preserve it through save and load.
+- Keep priority stable and reorderable, and preserve it through a model serialization round trip. Real
+  save-and-load proof is owned by T-122; do not build a temporary persistence system here.
 
 ## Out of scope
 - Interruption of running work (T-085).
-- The priority list UI (T-093).
+- Actual persistence (T-120 to T-122).
+- The priority list UI (T-093, T-093A).
 
 ## Acceptance criteria
 - [ ] Reflex priority is explicit, deterministic, and reorderable.
@@ -24,7 +26,9 @@ Give Reflexes explicit deterministic priority so the highest-priority eligible R
 - [ ] Reflexes are evaluated before the Focus continues.
 
 ## Verification
-- Tests: deterministic selection among eligible Reflexes, single-owner enforcement, Reflex-before-Focus ordering, and priority preserved across save and load.
+- Tests: deterministic selection among eligible Reflexes, single-owner enforcement, Reflex-before-Focus
+  ordering, and priority preserved across a model serialization or in-memory persistence DTO round trip.
 
 ## Invariants to preserve
 - Enabled Reflexes are deterministic and priority ordered.
+- No task before Phase 12 may claim final save and load verification.

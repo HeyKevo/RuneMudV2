@@ -1,7 +1,8 @@
 # T-049 — Action Points and Movement Allowance
 
 - **Phase:** 5 — Turn-based combat
-- **Depends on:** T-047
+- **Depends on:** T-047A
+- **Architecture contracts:** RM-ARC-010
 - **Requirements:** PA-COMBAT-013, PA-COMBAT-015
 
 ## Goal

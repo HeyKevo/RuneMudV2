@@ -2,31 +2,41 @@
 
 - **Phase:** 10 — Seals
 - **Depends on:** T-113, T-111, T-041
+- **Architecture contracts:** RM-ARC-018
 - **Requirements:** PA-UI-019, PA-UI-020, PA-UI-021, PA-SEAL-006, PA-SEAL-009
 
 ## Goal
-Let the player stage resources, see their predicted influence, create a Seal, and enter it, presented as magical attunement rather than a settings panel.
+Own the Seal creation transaction model: a draft that reserves staged resources without consuming them, and
+cancels cleanly. Preview presentation is owned by T-114A and commit, entry, and rollback by T-114B.
 
 ## Scope
-- Provide an in-world or menu-based Seal creator where the player stages resources from inventory.
-- Show each staged resource's predicted direction of influence before creation.
-- Create the Seal and allow the player to enter it.
-- Allow cancellation before final creation with all staged resources returned.
-- Present the flow as portal creation or magical attunement, not a random-map configuration screen.
-- Impose no forced automated phase on entry.
+- Define a `SealCreationDraft`, or equivalent transaction model, holding the staged resource set and its
+  reservation state.
+- Reserve staged inventory quantities without consuming them. A reserved quantity is unavailable for other
+  use but is not spent (RM-ARC-018).
+- Support cancellation before commit: release the reservation and change nothing.
+- Expose the staged set as the influence input the generation identity will capture at commit.
+- Keep the consumption policy replaceable, using `ConsumeOnSuccessfulCreation` as the pre-alpha default.
+- Provide the in-world or menu entry point through which the player opens the creator.
 
 ## Out of scope
+- Staged-resource presentation and predicted influence display (T-114A).
+- Commit, consumption, generation failure rollback, active Seal creation, and entry (T-114B).
 - Generation internals (T-109 to T-113).
 
 ## Acceptance criteria
-- [ ] Resources can be staged from inventory and the predicted influence is shown.
-- [ ] Creating the Seal produces a Map matching the staged influence, and the player can enter it.
-- [ ] Cancelling before creation returns all staged resources.
-- [ ] Entering the Seal forces no Roam, Shroud clearing, or other automated phase.
-- [ ] The presentation reads as magical rather than technical.
+- [ ] Staging reserves inventory quantities without consuming them.
+- [ ] A reserved quantity is unavailable for other use while remaining unspent.
+- [ ] Cancelling before commit releases the reservation and leaves inventory exactly as it began.
+- [ ] The staged set is exposed as the influence input for identity capture at commit.
+- [ ] The consumption policy is replaceable without changing the draft model.
+- [ ] No resource is consumed anywhere in this task.
 
 ## Verification
-- Run the client, stage Wood, read the predicted influence, cancel and confirm resources are returned, then create and enter the Seal.
+- Tests: reservation without consumption, unavailability of reserved quantities, cancellation restoring the
+  exact starting inventory, influence-input exposure, and policy replaceability. Client run: open the creator
+  and stage Wood.
 
 ## Invariants to preserve
-- Entering a Seal must not force any automated phase; the player may begin manually or with any valid Rune Set.
+- Staging reserves; it never consumes.
+- The consumption policy is a replaceable pre-alpha contract, not a final product rule.

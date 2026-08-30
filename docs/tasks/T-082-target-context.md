@@ -1,7 +1,8 @@
 # T-082 — Target context and target loss
 
 - **Phase:** 7 — Weaves, Rune Sets, runtime
-- **Depends on:** T-081, T-069
+- **Depends on:** T-081A, T-069
+- **Architecture contracts:** RM-ARC-005
 - **Requirements:** PA-EXEC-012, PA-EXEC-013, PA-KNOW-003
 
 ## Goal
