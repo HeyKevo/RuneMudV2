@@ -4,3 +4,13 @@
 .task/views/
 
 # Do NOT ignore .task/state/; per-task state is intended to be versioned/shared.
+
+# taskctl runtime lock
+.task/.taskctl.lock
+
+# Agent session worktrees (see .claude/rules/git.md)
+.claude/worktrees/
+
+# Python bytecode
+__pycache__/
+*.pyc
