@@ -1,3 +1,6 @@
+# Agent worktrees: disposable checkouts, never committed.
+.claude/worktrees/
+
 # Rune MUD task tracker: session-local/transient files
 .task/sessions/
 .task/tmp/

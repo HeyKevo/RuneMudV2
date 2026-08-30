@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Repository-wide atomic merge lock.
+
+Every merge into the canonical `main` branch happens while holding this lock so that
+two sessions working in different worktrees cannot merge at the same time and collide.
+
+The lock lives in the Git common directory, so all worktrees of this repository share
+one lock. Acquisition uses O_CREAT|O_EXCL, which is atomic on POSIX and Windows alike;
+no advisory-locking APIs are used, so this runs on every platform the project targets.
+
+See `.claude/rules/git.md` for the integration sequence this lock is part of.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import platform
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+STALE_HINT_SECONDS = 30 * 60
+
+
+def now() -> str:
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def parse_ts(value: str | None) -> dt.datetime | None:
+    if not value:
+        return None
+    try:
+        return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def repo_root() -> Path:
+    env = os.environ.get("CLAUDE_PROJECT_DIR")
+    if env:
+        p = Path(env).resolve()
+        if (p / "tasks").exists() or (p / ".git").exists():
+            return p
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return Path(result.stdout.strip()).resolve()
+    except Exception:
+        return Path.cwd().resolve()
+
+
+ROOT = repo_root()
+
+
+def git_common_dir() -> Path | None:
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--git-common-dir"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        path = Path(result.stdout.strip())
+        if not path.is_absolute():
+            path = (ROOT / path).resolve()
+        return path
+    except Exception:
+        return None
+
+
+def lock_path() -> Path:
+    common = git_common_dir()
+    base = common / "rune-merge-lock" if common else ROOT / ".task" / "merge-lock"
+    return base / "main.lock"
+
+
+def session_id() -> str:
+    sid = os.environ.get("RUNE_TASK_SESSION_ID")
+    if sid:
+        return sid.strip()
+    return f"pid-{os.getpid()}@{platform.node()}"
+
+
+def current_branch() -> str:
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+            cwd=Path.cwd(),
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return result.stdout.strip()
+    except Exception:
+        return "unknown"
+
+
+def read_lock() -> dict[str, Any] | None:
+    path = lock_path()
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except Exception:
+        # A lock file we cannot parse is still a held lock. Never silently ignore it.
+        return {"session": "unreadable", "acquired_at": None, "worktree": None, "branch": None}
+
+
+def age_seconds(holder: dict[str, Any]) -> int | None:
+    started = parse_ts(holder.get("acquired_at"))
+    if not started:
+        return None
+    return int((dt.datetime.now(dt.timezone.utc) - started).total_seconds())
+
+
+def describe(holder: dict[str, Any]) -> str:
+    lines = [
+        f"  session:  {holder.get('session', 'unknown')}",
+        f"  worktree: {holder.get('worktree', 'unknown')}",
+        f"  branch:   {holder.get('branch', 'unknown')}",
+        f"  since:    {holder.get('acquired_at', 'unknown')}",
+    ]
+    seconds = age_seconds(holder)
+    if seconds is not None:
+        lines.append(f"  held for: {seconds}s")
+    if holder.get("note"):
+        lines.append(f"  note:     {holder['note']}")
+    return "\n".join(lines)
+
+
+def try_create(payload: dict[str, Any]) -> bool:
+    """Atomically create the lock file. Returns False if it already exists."""
+    path = lock_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = (json.dumps(payload, indent=2) + "\n").encode("utf-8")
+    try:
+        fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        return False
+    try:
+        os.write(fd, data)
+    finally:
+        os.close(fd)
+    return True
+
+
+def cmd_acquire(args: argparse.Namespace) -> int:
+    sid = session_id()
+    payload = {
+        "session": sid,
+        "worktree": str(Path.cwd()),
+        "branch": current_branch(),
+        "acquired_at": now(),
+        "note": args.note,
+    }
+
+    if args.steal:
+        holder = read_lock()
+        if holder:
+            print("WARNING: stealing merge lock held by:", file=sys.stderr)
+            print(describe(holder), file=sys.stderr)
+            print(
+                "Only valid when that session is confirmed dead. Report this to the owner.",
+                file=sys.stderr,
+            )
+            try:
+                lock_path().unlink()
+            except FileNotFoundError:
+                pass
+
+    deadline = time.monotonic() + max(0, args.wait)
+    announced = False
+    while True:
+        if try_create(payload):
+            print(f"Merge lock acquired by {sid}.")
+            print("Release it with: ./scripts/mergectl release")
+            return 0
+
+        holder = read_lock()
+        if holder and holder.get("session") == sid:
+            print(f"Merge lock already held by this session ({sid}).")
+            return 0
+
+        if time.monotonic() >= deadline:
+            print("ERROR: merge lock is held by another session:", file=sys.stderr)
+            if holder:
+                print(describe(holder), file=sys.stderr)
+                seconds = age_seconds(holder)
+                if seconds is not None and seconds > STALE_HINT_SECONDS:
+                    print(
+                        f"\nThis lock is older than {STALE_HINT_SECONDS // 60} minutes and may be orphaned.\n"
+                        "Do not steal it while another session may be merging. Confirm the holder is\n"
+                        "dead, then recover with: ./scripts/mergectl acquire --steal",
+                        file=sys.stderr,
+                    )
+            print("\nWait and retry, or use --wait SECONDS to block.", file=sys.stderr)
+            return 1
+
+        if not announced:
+            print(
+                f"Merge lock held by {holder.get('session', 'unknown') if holder else 'unknown'}; "
+                f"waiting up to {args.wait}s...",
+                file=sys.stderr,
+            )
+            announced = True
+        time.sleep(min(args.poll, max(0.1, deadline - time.monotonic())))
+
+
+def cmd_release(args: argparse.Namespace) -> int:
+    sid = session_id()
+    holder = read_lock()
+    if holder is None:
+        print("Merge lock is not held; nothing to release.")
+        return 0
+
+    owner = holder.get("session")
+    if owner != sid and not args.force:
+        print(f"ERROR: merge lock belongs to session {owner}; refusing to release it.", file=sys.stderr)
+        print(describe(holder), file=sys.stderr)
+        print(
+            "\nIf that session is confirmed dead, recover with: ./scripts/mergectl release --force",
+            file=sys.stderr,
+        )
+        return 1
+
+    try:
+        lock_path().unlink()
+    except FileNotFoundError:
+        pass
+
+    if owner != sid:
+        print(f"Merge lock force-released (was held by {owner}).")
+    else:
+        print("Merge lock released.")
+    return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    holder = read_lock()
+    print(f"Lock file: {lock_path()}")
+    if holder is None:
+        print("Status:    free")
+        return 0
+    mine = " (this session)" if holder.get("session") == session_id() else ""
+    print(f"Status:    held{mine}")
+    print(describe(holder))
+    seconds = age_seconds(holder)
+    if seconds is not None and seconds > STALE_HINT_SECONDS:
+        print("\nOlder than the stale hint threshold; it may be orphaned. Confirm before stealing.")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="mergectl",
+        description="Atomic merge lock for integrating worktree branches into main.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_acquire = sub.add_parser("acquire", help="acquire the merge lock")
+    p_acquire.add_argument(
+        "--wait",
+        type=float,
+        default=0,
+        help="seconds to wait for the lock before failing (default: fail immediately)",
+    )
+    p_acquire.add_argument("--poll", type=float, default=3.0, help="poll interval while waiting")
+    p_acquire.add_argument("--note", default=None, help="short reason recorded in the lock")
+    p_acquire.add_argument(
+        "--steal",
+        action="store_true",
+        help="recovery only: remove an orphaned lock owned by a confirmed-dead session",
+    )
+    p_acquire.set_defaults(func=cmd_acquire)
+
+    p_release = sub.add_parser("release", help="release the merge lock")
+    p_release.add_argument(
+        "--force",
+        action="store_true",
+        help="recovery only: release a lock owned by another session",
+    )
+    p_release.set_defaults(func=cmd_release)
+
+    p_status = sub.add_parser("status", help="show current merge lock holder")
+    p_status.set_defaults(func=cmd_status)
+
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
