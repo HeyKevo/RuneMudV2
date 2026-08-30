@@ -16,6 +16,15 @@ import sys
 from pathlib import Path
 from typing import Any
 
+for _stream in (sys.stdout, sys.stderr):
+    # Task titles contain em dashes. When stdout is a pipe, Python falls back
+    # to the ANSI codepage on Windows and every title renders as "T-001 ?".
+    if hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
+
 TASK_ID_RE = re.compile(r"^(T-\d{3}[A-Z]?)(?:-S\d{2})?$")
 GENERATED_ID_RE = re.compile(r"^(T-\d{3}[A-Z]?)-S(\d{2})$")
 HEADER_RE = re.compile(r"^#\s+(T-\d{3}[A-Z]?(?:-S\d{2})?)\s+[—-]\s+(.+?)\s*$")
@@ -91,7 +100,15 @@ def _lock_file(f) -> None:
         fcntl.flock(f.fileno(), fcntl.LOCK_EX)
         return
     f.seek(0)
-    msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+    # LK_LOCK retries for roughly ten seconds and then raises. Translate that
+    # into an actionable message instead of a bare OSError.
+    try:
+        msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+    except OSError as e:
+        raise SystemExit(
+            f"ERROR: could not acquire the task tracker lock {LOCAL_LOCK}; "
+            f"another taskctl process is probably holding it ({e})"
+        )
 
 
 def _unlock_file(f) -> None:
@@ -99,19 +116,29 @@ def _unlock_file(f) -> None:
         fcntl.flock(f.fileno(), fcntl.LOCK_UN)
         return
     f.seek(0)
-    msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+    try:
+        msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+    except OSError:
+        # Closing the handle releases the lock regardless.
+        pass
 
 
 class TrackerLock:
     def __enter__(self):
         ensure_dirs()
         self.f = LOCAL_LOCK.open("a+", encoding="utf-8")
-        _lock_file(self.f)
+        try:
+            _lock_file(self.f)
+        except BaseException:
+            self.f.close()
+            raise
         return self
 
     def __exit__(self, exc_type, exc, tb):
-        _unlock_file(self.f)
-        self.f.close()
+        try:
+            _unlock_file(self.f)
+        finally:
+            self.f.close()
 
 
 def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
