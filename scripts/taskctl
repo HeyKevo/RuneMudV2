@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import fcntl
 import json
 import os
 import re
@@ -11,6 +10,23 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
+try:  # POSIX
+    import fcntl
+
+    msvcrt = None
+except ImportError:  # Windows has no fcntl; fall back to msvcrt byte-range locks
+    fcntl = None
+    import msvcrt
+
+for _stream in (sys.stdout, sys.stderr):
+    # Task titles contain em dashes; the default Windows console codepage
+    # mangles them. Force UTF-8 where the stream supports reconfiguration.
+    if hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
 
 TASK_ID_RE = re.compile(r"^(T-\d{3}[A-Z]?)(?:-S\d{2})?$")
 GENERATED_ID_RE = re.compile(r"^(T-\d{3}[A-Z]?)-S(\d{2})$")
@@ -43,6 +59,20 @@ def repo_root() -> Path:
 
 
 ROOT = repo_root()
+
+
+def definition_dirs() -> list[Path]:
+    """Directories that may hold authored `T-*.md` task definitions.
+
+    The checkout has carried definitions at both `tasks/` and `docs/tasks/`.
+    Search every known location so the tracker resolves tasks regardless of
+    which layout the working tree uses. A task ID present in more than one
+    location is reported as a duplicate rather than silently preferred.
+    """
+    candidates = [ROOT / "tasks", ROOT / "docs" / "tasks"]
+    return [p for p in candidates if p.is_dir()]
+
+
 TASKS_DIR = ROOT / "tasks"
 GENERATED_DIR = TASKS_DIR / "generated"
 STATE_DIR = ROOT / ".task" / "state"
@@ -82,16 +112,51 @@ def ensure_dirs() -> None:
     claims_dir().mkdir(parents=True, exist_ok=True)
 
 
+def lock_file(handle) -> None:
+    if fcntl is not None:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        return
+    # Windows: take an exclusive byte-range lock on the first byte. LK_LOCK
+    # retries for roughly ten seconds and then raises, so translate that into
+    # an actionable message instead of a bare OSError.
+    handle.seek(0)
+    try:
+        msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+    except OSError as e:
+        raise SystemExit(
+            f"ERROR: could not acquire the task tracker lock {LOCAL_LOCK}; "
+            f"another taskctl process is probably holding it ({e})"
+        )
+
+
+def unlock_file(handle) -> None:
+    if fcntl is not None:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        return
+    handle.seek(0)
+    try:
+        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+    except OSError:
+        # Closing the handle releases the lock regardless.
+        pass
+
+
 class TrackerLock:
     def __enter__(self):
         ensure_dirs()
         self.f = LOCAL_LOCK.open("a+", encoding="utf-8")
-        fcntl.flock(self.f.fileno(), fcntl.LOCK_EX)
+        try:
+            lock_file(self.f)
+        except BaseException:
+            self.f.close()
+            raise
         return self
 
     def __exit__(self, exc_type, exc, tb):
-        fcntl.flock(self.f.fileno(), fcntl.LOCK_UN)
-        self.f.close()
+        try:
+            unlock_file(self.f)
+        finally:
+            self.f.close()
 
 
 def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
@@ -102,9 +167,10 @@ def atomic_write_json(path: Path, data: dict[str, Any]) -> None:
 
 
 def all_task_files() -> list[Path]:
-    if not TASKS_DIR.exists():
-        return []
-    files = list(TASKS_DIR.glob("T-*.md")) + list(GENERATED_DIR.glob("T-*.md"))
+    files: list[Path] = []
+    for directory in definition_dirs():
+        files.extend(directory.glob("T-*.md"))
+    files.extend(GENERATED_DIR.glob("T-*.md"))
     return sorted(files)
 
 
@@ -142,7 +208,7 @@ def parse_task(path: Path) -> dict[str, Any]:
     return {
         "id": task_id,
         "title": title,
-        "definition": str(path.relative_to(ROOT)),
+        "definition": path.relative_to(ROOT).as_posix(),
         "dependencies": deps,
         "parent": parent,
     }
@@ -199,11 +265,18 @@ def new_state(info: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def user_token() -> str:
+    getuid = getattr(os, "getuid", None)  # absent on Windows
+    if getuid is not None:
+        return str(getuid())
+    return os.environ.get("USERNAME") or os.environ.get("USER") or "unknown"
+
+
 def session_id() -> str:
     sid = os.environ.get("RUNE_TASK_SESSION_ID", "").strip()
     if sid:
         return sid
-    return f"manual-{os.getuid()}-{os.getpid()}"
+    return f"manual-{user_token()}-{os.getpid()}"
 
 
 def session_file(sid: str | None = None) -> Path:
@@ -543,7 +616,7 @@ def cmd_add_subtask(args: argparse.Namespace) -> int:
         parent_state["updated_at"] = now()
         save_state(parent_state)
     print(f"Created {sub_id}: {title}")
-    print(f"Definition: {filename.relative_to(ROOT)}")
+    print(f"Definition: {filename.relative_to(ROOT).as_posix()}")
     if args.blocking:
         print(f"Parent {args.parent} is now blocked by {sub_id}.")
     return 0
